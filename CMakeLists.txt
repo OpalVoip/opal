@@ -366,6 +366,11 @@ install(FILES
   "${CMAKE_CURRENT_BINARY_DIR}/OPALConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/OPALConfigVersion.cmake"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
+# New-application generator, run with cmake -P from the installed tree.
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALNewApp.cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALNewApp.cmake.in"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
 install(EXPORT OPALTargets
   NAMESPACE OPAL::
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")

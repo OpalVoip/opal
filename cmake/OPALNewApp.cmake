@@ -9,6 +9,8 @@
 # OPAL_NEW_APP_SOURCES names subdirectories, such as App or src;include,
 # and those trees are searched recursively. OPAL is this source tree.
 # PTLib is the sibling ../ptlib checkout when that directory exists.
+# The installed copy, <prefix>/lib/cmake/OPAL/OPALNewApp.cmake, uses the
+# installed OPAL and finds PTLib on the default search path.
 #
 # -D options go before -P:
 #   -DOPAL_NEW_APP_NAME=<project>
@@ -26,6 +28,12 @@ set(_dest "${CMAKE_SOURCE_DIR}")
 get_filename_component(_opal_root "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
 get_filename_component(_opal_root "${_opal_root}" ABSOLUTE)
 get_filename_component(_ptlib_sibling "${_opal_root}/../ptlib" ABSOLUTE)
+# Installed copy (<prefix>/lib/cmake/OPAL): OPAL is this directory, which
+# holds OPALConfig.cmake, and PTLib is found on the default search path.
+if(NOT EXISTS "${_opal_root}/cmake/OPALSources.cmake")
+  get_filename_component(_opal_root "${CMAKE_CURRENT_LIST_DIR}" ABSOLUTE)
+  set(_ptlib_sibling "")
+endif()
 file(TO_CMAKE_PATH "${_dest}" _dest)
 file(TO_CMAKE_PATH "${_opal_root}" _opal_root)
 file(TO_CMAKE_PATH "${_ptlib_sibling}" _ptlib_sibling)

@@ -205,6 +205,19 @@ cmake -DOPAL_NEW_APP_SOURCES=App \
   -P /path/to/opal/cmake/OPALNewApp.cmake
 ```
 
+The install, including the .deb package, puts the script and its
+template beside `OPALConfig.cmake` in `<libdir>/cmake/OPAL`, which is
+`/usr/local/lib/cmake/OPAL` by default. Run from there, it points the new
+program at that installed OPAL, and PTLib is found on the default search
+path unless `OPAL_NEW_APP_PTLIB` is given:
+
+```sh
+cmake -P /usr/local/lib/cmake/OPAL/OPALNewApp.cmake
+```
+
+If the PTLib or OPAL directory in the generated file is a source tree
+with no build in it, the installed package is used instead.
+
 The generated file accepts a source tree, a build directory, or an
 install prefix for each library. Build PTLib and OPAL first, then from
 the new program's directory:
