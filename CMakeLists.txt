@@ -212,6 +212,15 @@ endif()
 
 add_library(opal ${OPAL_SOURCES})
 
+# List headers in the IDE projects. They are not compiled.
+file(GLOB_RECURSE _opal_headers CONFIGURE_DEPENDS
+  "${OPAL_SOURCE_DIR}/include/*.h"
+  "${OPAL_SOURCE_DIR}/include/*.inl")
+target_sources(opal PRIVATE ${_opal_headers}
+  "${CMAKE_CURRENT_BINARY_DIR}/include/opal_config.h")
+source_group(TREE "${OPAL_SOURCE_DIR}/include" PREFIX "Header Files"
+  FILES ${_opal_headers})
+
 if(BUILD_SHARED_LIBS AND MSVC)
   target_compile_definitions(opal PRIVATE OPAL_EXPORTS)
   target_compile_definitions(opal INTERFACE OPAL_SHARED)
