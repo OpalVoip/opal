@@ -166,7 +166,7 @@ bool OpalH264FormatInternal::ToCustomisedOptions()
 }
 
 #if OPAL_H323
-extern const char H264_Identifer[] = OpalPluginCodec_Identifer_H264_Generic;
+const char H264_Identifier[] = OpalPluginCodec_Identifer_H264_Generic;
 #endif
 
 
