@@ -49,7 +49,7 @@ class OpalH264FormatInternal : public OpalVideoFormatInternal
 
 typedef OpalMediaFormatStatic<OpalVideoFormat> OpalH2640Format;
 #if OPAL_H323
-extern const char H264_Identifier[];
+extern const char OPAL_DATA_EXPORT H264_Identifier[];
 typedef OpalMediaFormatStaticH323<OpalVideoFormat, H323GenericVideoCapabilityTemplate<H264_Identifier, GetOpalH264_MODE1> > OpalH2641Format;
 #else
 typedef OpalMediaFormatStatic<OpalVideoFormat> OpalH2641Format;

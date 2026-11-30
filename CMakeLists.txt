@@ -211,6 +211,12 @@ if(MSVC)
 endif()
 
 add_library(opal ${OPAL_SOURCES})
+
+if(BUILD_SHARED_LIBS AND MSVC)
+  target_compile_definitions(opal PRIVATE OPAL_EXPORTS)
+  target_compile_definitions(opal INTERFACE OPAL_SHARED)
+endif()
+
 # Unix: libopal, debug libopal_d, static libopal_s / libopal_d_s.
 # 64-bit MSVC matches the Visual Studio projects: opal64 / opal64d, and
 # opal64s / opal64sd when the library is static. Other Windows toolchains
