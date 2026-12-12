@@ -2978,6 +2978,10 @@ void MyManager::OnClosedMediaStream(const OpalMediaStream & stream)
     return;
 
   PVideoOutputDevice * device = videoStream->GetVideoOutputDevice();
+#if !VIDEO_WINDOW_AUTO_DELETE
+  // Avoid race between stream ending and window being destroyed by wxWidgets
+  const_cast<OpalVideoMediaStream *>(videoStream)->SetVideoOutputDevice(NULL);
+#endif
   VideoWindowInfo newWindowInfo(device);
   device->Close();
 
