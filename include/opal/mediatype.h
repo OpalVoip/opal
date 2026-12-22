@@ -265,7 +265,7 @@ class OpalRTPAVPMediaDefinition : public OpalMediaTypeDefinition
     );
 
 #if OPAL_SDP
-    virtual bool MatchesSDP(const PCaselessString &, const PCaselessString &, const PStringArray &, PINDEX);
+    virtual bool MatchesSDP(const PCaselessString &, const PCaselessString &, const PStringArray &, PINDEX) override;
 #endif
 };
 
@@ -278,7 +278,7 @@ class OpalAudioMediaDefinition : public OpalRTPAVPMediaDefinition
     OpalAudioMediaDefinition();
 
 #if OPAL_SDP
-    SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress &) const;
+    SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress &) const override;
 #endif
 };
 
@@ -293,7 +293,7 @@ class OpalVideoMediaDefinition : public OpalRTPAVPMediaDefinition
     OpalVideoMediaDefinition();
 
 #if OPAL_SDP
-    SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress &) const;
+    SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress &) const override;
 #endif
 
   protected:
@@ -321,12 +321,12 @@ class OpalFaxMediaDefinition : public OpalMediaTypeDefinition
     OpalFaxMediaDefinition();
 
 #if OPAL_SDP
-    virtual PString GetSDPMediaType() const;
-    virtual PString GetSDPTransportType() const;
+    virtual PString GetSDPMediaType() const override;
+    virtual PString GetSDPTransportType() const override;
 
     SDPMediaDescription * CreateSDPMediaDescription(
       const OpalTransportAddress & localAddress
-    ) const;
+    ) const override;
 #endif // OPAL_SDP
 };
 

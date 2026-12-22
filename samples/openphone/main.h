@@ -134,13 +134,13 @@ class MySIPEndPoint : public SIPEndPoint
   private:
     virtual void OnRegistrationStatus(
       const RegistrationStatus & status
-    );
+    ) override;
     virtual void OnSubscriptionStatus(
       const SubscriptionStatus & status
-    );
+    ) override;
     virtual void OnDialogInfoReceived(
       const SIPDialogNotification & info  ///< Information on dialog state change
-    );
+    ) override;
 
     MyManager & m_manager;
 };
@@ -277,7 +277,7 @@ class IMDialog : public wxDialog, PAsyncNotifierTarget
 
   private:
     // PAsyncNotifierTarget override
-    virtual void AsyncNotifierSignal();
+    virtual void AsyncNotifierSignal() override;
     void OnEvtAsyncNotification(wxCommandEvent & /*event*/);
 
     PDECLARE_ASYNC_MessageDispositionNotifier(IMDialog, OnMessageDisposition);
@@ -455,7 +455,7 @@ class InCallPanel : public CallPanelBase, PAsyncNotifierTarget
     void OnUpdateVU(wxTimerEvent & /*event*/);
 
     // PAsyncNotifierTarget override
-    virtual void AsyncNotifierSignal();
+    virtual void AsyncNotifierSignal() override;
     void OnEvtAsyncNotification(wxCommandEvent & /*event*/);
 
 #if OPAL_HAS_H281
@@ -1052,7 +1052,7 @@ class MyManager : public wxFrame, public OpalManager, public PAsyncNotifierTarge
 
   private:
     // PAsyncNotifierTarget override
-    virtual void AsyncNotifierSignal();
+    virtual void AsyncNotifierSignal() override;
     void OnEvtAsyncNotification(wxCommandEvent & /*event*/);
 
     // OpalManager overrides
@@ -1060,75 +1060,75 @@ class MyManager : public wxFrame, public OpalManager, public PAsyncNotifierTarge
       OpalConnection & connection,   ///<  Connection that is calling
       unsigned options,              ///<  options for new connection (can't use default as overrides will fail)
       OpalConnection::StringOptions * stringOptions
-    );
+    ) override;
     virtual void OnEstablishedCall(
       OpalCall & call   /// Call that was completed
-    );
+    ) override;
     virtual void OnClearedCall(
       OpalCall & call   /// Connection that was established
-    );
+    ) override;
     virtual void OnHold(
       OpalConnection & connection,   ///<  Connection that was held/retrieved
       bool fromRemote,               ///<  Indicates remote has held local connection
       bool onHold                    ///<  Indicates have just been held/retrieved.
-    );
+    ) override;
     virtual bool OnTransferNotify(
       OpalConnection & connection,  ///< Connection being transferred.
       const PStringToString & info  ///< Information on the transfer
-    );
+    ) override;
     virtual void AdjustMediaFormats(
       bool local,                         ///<  Media formats a local ones to be presented to remote
       const OpalConnection & connection,  ///<  Connection that is about to use formats
       OpalMediaFormatList & mediaFormats  ///<  Media formats to use
-    ) const;
+    ) const override;
     virtual void OnStartMediaPatch(
       OpalConnection & connection,  ///< Connection patch is in
       OpalMediaPatch & patch        ///< Media patch being started
-    );
+    ) override;
     virtual void OnClosedMediaStream(
       const OpalMediaStream & stream     ///<  Stream being closed
-    );
+    ) override;
     virtual bool OnChangedPresentationRole(
       OpalConnection & connection,   ///< COnnection that has had the change
       const PString & newChairURI,   ///< URI for new confernce chair
       bool request                   ///< Indicates change is requested
-    );
+    ) override;
     virtual void OnUserInputString(
       OpalConnection & connection,  /// Connection input has come from
       const PString & value         /// String value of indication
-    );
+    ) override;
 #if OPAL_FAX
     virtual void OnUserInputTone(
       OpalConnection & connection,  ///<  Connection input has come from
       char tone,                    ///<  Tone received
       int duration                  ///<  Duration of tone
-    );
+    ) override;
 #endif // OPAL_FAX
     virtual PString ReadUserInput(
       OpalConnection & connection,        ///<  Connection to read input from
       const char * terminators = "#\r\n", ///<  Characters that can terminte input
       unsigned lastDigitTimeout = 4,      ///<  Timeout on last digit in string
       unsigned firstDigitTimeout = 30     ///<  Timeout on receiving any digits
-    );
+    ) override;
     virtual PBoolean CreateVideoInputDevice(
       const OpalConnection & connection,    ///<  Connection needing created video device
       const OpalMediaFormat & mediaFormat,  ///<  Media format for stream
       PVideoInputDevice * & device,         ///<  Created device
       PBoolean & autoDelete                     ///<  Flag for auto delete device
-    );
+    ) override;
     virtual bool CreateVideoInputDevice(
       const OpalConnection & connection,    ///<  Connection needing created video device
       const PVideoDevice::OpenArgs & args,  ///< Device to change to
       PVideoInputDevice * & device,         ///<  Created device
       PBoolean & autoDelete                     ///<  Flag for auto delete device
-    );
+    ) override;
     virtual PBoolean CreateVideoOutputDevice(
       const OpalConnection & connection,    ///<  Connection needing created video device
       const OpalMediaFormat & mediaFormat,  ///<  Media format for stream
       PBoolean preview,                         ///<  Flag indicating is a preview output
       PVideoOutputDevice * & device,        ///<  Created device
       PBoolean & autoDelete                     ///<  Flag for auto delete device
-    );
+    ) override;
 
     void OnClose(wxCloseEvent & /*event*/);
     void OnIconize(wxIconizeEvent & /*event*/);

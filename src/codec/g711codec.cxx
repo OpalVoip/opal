@@ -58,7 +58,7 @@ public:
   }
 
 
-  virtual PObject * Clone() const
+  virtual PObject * Clone() const override
   {
     return new OpalG711Format(*this);
   }

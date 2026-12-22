@@ -34,8 +34,8 @@ class RFC2190EncodedFrame : public OpalPluginFrame
 {
   public:
     RFC2190EncodedFrame();
-    virtual const char * GetName() const { return "RFC2190"; }
-    virtual bool IsIntraFrame() const;
+    virtual const char * GetName() const override { return "RFC2190"; }
+    virtual bool IsIntraFrame() const override;
   protected:
     bool m_isIFrame;
 };
@@ -46,13 +46,13 @@ class RFC2190Packetizer : public RFC2190EncodedFrame
   public:
     RFC2190Packetizer();
 
-    virtual void SetMaxPayloadSize(size_t size);
-    virtual bool Reset(size_t len = 0);
+    virtual void SetMaxPayloadSize(size_t size) override;
+    virtual bool Reset(size_t len = 0) override;
 
-    virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags);
-    virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags);
+    virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override;
+    virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags) override;
 
-    virtual void RTPCallBack(void * data, int size, int mbCount);
+    virtual void RTPCallBack(void * data, int size, int mbCount) override;
 
   private:
     unsigned int TR;
@@ -81,8 +81,8 @@ class RFC2190Depacketizer : public RFC2190EncodedFrame
     RFC2190Depacketizer();
 
     virtual void Reset();
-    virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags);
-    virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags);
+    virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override;
+    virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags) override;
 
   protected:
     bool LostSync(unsigned & flags);

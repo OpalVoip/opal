@@ -190,7 +190,7 @@ struct OpalKeyFrameDetectorH264 : OpalVideoFormat::FrameDetector
   bool m_gotSPS;
   bool m_gotPPS;
 
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size > 2) {
       switch ((*rtp++) & 0x1f) {
@@ -252,7 +252,7 @@ PFACTORY_CREATE(OpalVideoFormat::FrameDetectFactory, OpalKeyFrameDetectorH264, H
 
 struct OpalKeyFrameDetectorFlashH264 : OpalVideoFormat::FrameDetector
 {
-    virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+    virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
     {
       if (size < (PINDEX)sizeof(FlashSPS_PPS))
         return OpalVideoFormat::e_NonFrameBoundary;

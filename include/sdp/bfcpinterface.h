@@ -81,9 +81,9 @@ class BFCPMediaDefinition : public OpalMediaTypeDefinition
 
     BFCPMediaDefinition();
 
-    virtual PString GetSDPMediaType() const;
-    virtual bool MatchesSDP(const PCaselessString & sdpMediaType, const PCaselessString & sdpTransport, const PStringArray & sdpLines, PINDEX index);
-    virtual SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const;
+    virtual PString GetSDPMediaType() const override;
+    virtual bool MatchesSDP(const PCaselessString & sdpMediaType, const PCaselessString & sdpTransport, const PStringArray & sdpLines, PINDEX index) override;
+    virtual SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const override;
 };
 
 
@@ -108,12 +108,12 @@ class BFCPSDPMediaDescription : public SDPApplicationMediaDescription, BFCPDescr
 {
   public:
     BFCPSDPMediaDescription(const OpalTransportAddress & localAddress);
-    virtual PCaselessString GetSDPTransportType() const;
-    virtual void SetSDPTransportType(const PString & type);
-    virtual bool FromSession(OpalMediaSession * session, const SDPMediaDescription * offer, RTP_SyncSourceId ssrc);
-    virtual bool ToSession(OpalMediaSession * session, RTP_SyncSourceArray & ssrcs) const;
-    virtual void OutputAttributes(ostream & str) const;
-    virtual void SetAttribute(const PString & attr, const PString & value);
+    virtual PCaselessString GetSDPTransportType() const override;
+    virtual void SetSDPTransportType(const PString & type) override;
+    virtual bool FromSession(OpalMediaSession * session, const SDPMediaDescription * offer, RTP_SyncSourceId ssrc) override;
+    virtual bool ToSession(OpalMediaSession * session, RTP_SyncSourceArray & ssrcs) const override;
+    virtual void OutputAttributes(ostream & str) const override;
+    virtual void SetAttribute(const PString & attr, const PString & value) override;
 };
 
 
@@ -158,13 +158,13 @@ class BFCPSession : public OpalMediaSession, public BFCPDescription
 	BFCPSession(const Init & init, BFCPCallback * callback);
 	virtual ~BFCPSession();
 
-    virtual const PCaselessString & GetSessionType() const;
-    virtual bool Open(const PString & localInterface, const OpalTransportAddress & remoteAddress);
-    virtual OpalTransportAddress GetLocalAddress(bool isMediaAddress = true) const;
-    virtual OpalTransportAddress GetRemoteAddress(bool isMediaAddress = true) const;
-    virtual bool SetRemoteAddress(const OpalTransportAddress & remoteAddress, bool isMediaAddress = true);
-    virtual SDPMediaDescription * CreateSDPMediaDescription();
-    virtual OpalMediaStream * CreateMediaStream(const OpalMediaFormat & mediaFormat, unsigned sessionID, bool isSource);
+    virtual const PCaselessString & GetSessionType() const override;
+    virtual bool Open(const PString & localInterface, const OpalTransportAddress & remoteAddress) override;
+    virtual OpalTransportAddress GetLocalAddress(bool isMediaAddress = true) const override;
+    virtual OpalTransportAddress GetRemoteAddress(bool isMediaAddress = true) const override;
+    virtual bool SetRemoteAddress(const OpalTransportAddress & remoteAddress, bool isMediaAddress = true) override;
+    virtual SDPMediaDescription * CreateSDPMediaDescription() override;
+    virtual OpalMediaStream * CreateMediaStream(const OpalMediaFormat & mediaFormat, unsigned sessionID, bool isSource) override;
 
   protected:
     class LibServerWrapper;

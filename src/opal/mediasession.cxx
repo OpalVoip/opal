@@ -609,31 +609,31 @@ OpalMediaCryptoSuite::List OpalMediaCryptoSuite::FindAll(const PStringArray & cr
 
 class OpalMediaClearText : public OpalMediaCryptoSuite
 {
-  virtual const PCaselessString & GetFactoryName() const { return ClearText(); }
-  virtual bool Supports(const PCaselessString &) const { return true; }
-  virtual bool ChangeSessionType(PCaselessString & /*mediaSession*/, KeyExchangeModes modes) const { return modes&e_AllowClear; }
-  virtual const char * GetDescription() const { return OpalMediaCryptoSuite::ClearText(); }
+  virtual const PCaselessString & GetFactoryName() const override { return ClearText(); }
+  virtual bool Supports(const PCaselessString &) const override { return true; }
+  virtual bool ChangeSessionType(PCaselessString & /*mediaSession*/, KeyExchangeModes modes) const override { return modes&e_AllowClear; }
+  virtual const char * GetDescription() const override { return OpalMediaCryptoSuite::ClearText(); }
 #if OPAL_H235_6 || OPAL_H235_8
-  virtual const char * GetOID() const { return "0.0.8.235.0.3.26"; }
+  virtual const char * GetOID() const override { return "0.0.8.235.0.3.26"; }
 #endif
-  virtual PINDEX GetCipherKeyBits() const { return 0; }
-  virtual PINDEX GetAuthSaltBits() const { return 0; }
+  virtual PINDEX GetCipherKeyBits() const override { return 0; }
+  virtual PINDEX GetAuthSaltBits() const override { return 0; }
 
   struct KeyInfo : public OpalMediaCryptoKeyInfo
   {
     KeyInfo(const OpalMediaCryptoSuite & cryptoSuite) : OpalMediaCryptoKeyInfo(cryptoSuite) { }
-    PObject * Clone() const { return new KeyInfo(m_cryptoSuite); }
-    virtual bool IsValid() const { return true; }
-    virtual void Randomise() { }
-    virtual bool FromString(const PString &) { return true; }
-    virtual PString ToString() const { return PString::Empty(); }
-    virtual PBYTEArray GetCipherKey() const { return PBYTEArray(); }
-    virtual PBYTEArray GetAuthSalt() const { return PBYTEArray(); }
-    virtual bool SetCipherKey(const PBYTEArray &) { return true; }
-    virtual bool SetAuthSalt(const PBYTEArray &) { return true; }
+    PObject * Clone() const override { return new KeyInfo(m_cryptoSuite); }
+    virtual bool IsValid() const override { return true; }
+    virtual void Randomise() override { }
+    virtual bool FromString(const PString &) override { return true; }
+    virtual PString ToString() const override { return PString::Empty(); }
+    virtual PBYTEArray GetCipherKey() const override { return PBYTEArray(); }
+    virtual PBYTEArray GetAuthSalt() const override { return PBYTEArray(); }
+    virtual bool SetCipherKey(const PBYTEArray &) override { return true; }
+    virtual bool SetAuthSalt(const PBYTEArray &) override { return true; }
   };
 
-  virtual OpalMediaCryptoKeyInfo * CreateKeyInfo() const { return new KeyInfo(*this); }
+  virtual OpalMediaCryptoKeyInfo * CreateKeyInfo() const override { return new KeyInfo(*this); }
 };
 
 PFACTORY_CREATE(OpalMediaCryptoSuiteFactory, OpalMediaClearText, OpalMediaCryptoSuite::ClearText(), true);

@@ -61,7 +61,7 @@ class SDPFaxMediaDescription : public SDPMediaDescription
     {
       public:
         Format(SDPFaxMediaDescription & parent) : SDPMediaFormat(parent) { }
-        virtual bool FromSDP(const PString & portString);
+        virtual bool FromSDP(const PString & portString) override;
     };
 
     PStringToString t38Attributes;

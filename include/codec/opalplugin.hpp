@@ -1057,13 +1057,13 @@ class PluginVideoEncoder : public PluginVideoCodec<NAME>
     }
 
 
-    virtual size_t GetOutputDataSize()
+    virtual size_t GetOutputDataSize() override
     {
       return this->m_maxRTPSize;
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, PLUGINCODEC_OPTION_FRAME_WIDTH) == 0)
         return this->SetOptionUnsigned(this->m_width, optionValue, 16, this->m_maxWidth);
@@ -1086,7 +1086,7 @@ class PluginVideoEncoder : public PluginVideoCodec<NAME>
 
 
     /// Get options that are "active" and may be different from the last SetOptions() call.
-    virtual bool GetActiveOptions(PluginCodec_OptionMap & options)
+    virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
     {
       options.SetUnsigned(this->m_frameTime, PLUGINCODEC_OPTION_FRAME_TIME);
       return true;
@@ -1124,7 +1124,7 @@ class PluginVideoDecoder : public PluginVideoCodec<NAME>
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, PLUGINCODEC_OPTION_MAX_RX_FRAME_WIDTH) == 0)
         return this->SetOptionUnsigned(this->m_width, optionValue, 16, this->m_maxWidth);
@@ -1137,7 +1137,7 @@ class PluginVideoDecoder : public PluginVideoCodec<NAME>
     }
 
 
-    virtual size_t GetOutputDataSize()
+    virtual size_t GetOutputDataSize() override
     {
       return this->m_outputSize;
     }

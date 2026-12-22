@@ -535,10 +535,10 @@ class SIPAuthenticator : public PHTTPClientAuthentication::AuthObject
 {
   public:
     SIPAuthenticator(SIP_PDU & pdu);
-    virtual PMIMEInfo & GetMIME();
-    virtual PString GetURI();
-    virtual PString GetEntityBody();
-    virtual PString GetMethod();
+    virtual PMIMEInfo & GetMIME() override;
+    virtual PString GetURI() override;
+    virtual PString GetEntityBody() override;
+    virtual PString GetMethod() override;
 
   protected:  
     SIP_PDU & m_pdu;

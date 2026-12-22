@@ -257,7 +257,7 @@ class OpalSharkApp : public wxApp, public PProcess
   public:
     OpalSharkApp();
 
-    void Main(); // Dummy function
+    void Main() override; // Dummy function
 
     // Function from wxWindows
     virtual bool OnInit();

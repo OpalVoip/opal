@@ -527,7 +527,7 @@ class OpalStreamedTranscoder : public OpalTranscoder
 class Opal_Linear16Mono_PCM : public OpalStreamedTranscoder {
   public:
     Opal_Linear16Mono_PCM();
-    virtual int ConvertOne(int sample) const;
+    virtual int ConvertOne(int sample) const override;
 };
 
 
@@ -536,7 +536,7 @@ class Opal_Linear16Mono_PCM : public OpalStreamedTranscoder {
 class Opal_PCM_Linear16Mono : public OpalStreamedTranscoder {
   public:
     Opal_PCM_Linear16Mono();
-    virtual int ConvertOne(int sample) const;
+    virtual int ConvertOne(int sample) const override;
 };
 
 

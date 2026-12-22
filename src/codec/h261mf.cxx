@@ -87,18 +87,18 @@ class OpalH261FormatInternal : public OpalVideoFormatInternal
     }
 
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalH261FormatInternal(*this);
     }
 
 
-    virtual bool ToNormalisedOptions()
+    virtual bool ToNormalisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToNormalised",) ClampSizes) && OpalVideoFormatInternal::ToNormalisedOptions();
     }
 
-    virtual bool ToCustomisedOptions()
+    virtual bool ToCustomisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToCustomised",) ClampSizes) && OpalVideoFormatInternal::ToCustomisedOptions();
     }

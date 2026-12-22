@@ -63,12 +63,12 @@ class OpalMSRPMediaDefinition : public OpalMediaTypeDefinition
     }
 
 #if OPAL_SDP
-    virtual PString GetSDPMediaType() const { static PConstCaselessString const s("message"); return s; }
-    virtual PString GetSDPTransportType() const { return OpalMSRPMediaSession::TCP_MSRP(); }
+    virtual PString GetSDPMediaType() const override { static PConstCaselessString const s("message"); return s; }
+    virtual PString GetSDPTransportType() const override { return OpalMSRPMediaSession::TCP_MSRP(); }
 
     virtual SDPMediaDescription * CreateSDPMediaDescription(
       const OpalTransportAddress & localAddress
-    ) const;
+    ) const override;
 #endif // OPAL_SDP
 };
 

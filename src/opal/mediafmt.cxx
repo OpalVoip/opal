@@ -1705,8 +1705,8 @@ class OpalMediaOptionSearchArg : public OpalMediaOption
 {
 public:
   OpalMediaOptionSearchArg(const PString & name) : OpalMediaOption(name) { }
-  virtual Comparison CompareValue(const OpalMediaOption &) const { return EqualTo; }
-  virtual void Assign(const OpalMediaOption &) { }
+  virtual Comparison CompareValue(const OpalMediaOption &) const override { return EqualTo; }
+  virtual void Assign(const OpalMediaOption &) override { }
 };
 
 OpalMediaOption * OpalMediaFormatInternal::FindOption(const PString & name) const

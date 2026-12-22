@@ -340,24 +340,24 @@ class OpalMSRPMediaStream : public OpalMediaStream
 
     ~OpalMSRPMediaStream();
 
-    virtual PBoolean IsSynchronous() const         { return false; }
-    virtual PBoolean RequiresPatchThread() const   { return IsSink(); }
+    virtual PBoolean IsSynchronous() const override         { return false; }
+    virtual PBoolean RequiresPatchThread() const override   { return IsSink(); }
 
     /**Read raw media data from the source media stream.
        The default behaviour reads from the PChannel object.
       */
     virtual PBoolean ReadPacket(
       RTP_DataFrame & frame
-    );
+    ) override;
 
     /**Write raw media data to the sink media stream.
        The default behaviour writes to the PChannel object.
       */
     virtual PBoolean WritePacket(
       RTP_DataFrame & frame
-    );
+    ) override;
 
-    virtual bool Open();
+    virtual bool Open() override;
 
     PURL GetRemoteURL() const           { return m_msrpSession.GetRemoteURL(); }
     void SetRemoteURL(const PURL & url) { m_msrpSession.SetRemoteURL(url); }
@@ -366,7 +366,7 @@ class OpalMSRPMediaStream : public OpalMediaStream
   //@}
 
   protected:
-    virtual void InternalClose() { }
+    virtual void InternalClose() override { }
 
     OpalMSRPMediaSession & m_msrpSession;
     PString                m_remoteParty;

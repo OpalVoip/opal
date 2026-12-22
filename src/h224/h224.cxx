@@ -54,12 +54,12 @@ class OpalH224MediaDefinition : public OpalRTPAVPMediaDefinition
     OpalH224MediaDefinition() : OpalRTPAVPMediaDefinition(Name(), 0, OpalMediaType::ReceiveTransmit) { }
 
 #if OPAL_SDP
-    virtual PString GetSDPMediaType() const { return SDPApplicationMediaDescription::TypeName(); }
+    virtual PString GetSDPMediaType() const override { return SDPApplicationMediaDescription::TypeName(); }
 
     virtual bool MatchesSDP(const PCaselessString & sdpMediaType,
                             const PCaselessString & sdpTransport,
                             const PStringArray & sdpLines,
-                            PINDEX index)
+                            PINDEX index) override
     {
       if (!OpalRTPAVPMediaDefinition::MatchesSDP(sdpMediaType, sdpTransport, sdpLines, index))
         return false;
@@ -73,7 +73,7 @@ class OpalH224MediaDefinition : public OpalRTPAVPMediaDefinition
       return false;
     }
 
-    virtual SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const
+    virtual SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const override
     {
       return new SDPRTPAVPMediaDescription(localAddress, OpalH224MediaType());
     }

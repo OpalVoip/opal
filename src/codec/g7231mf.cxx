@@ -45,22 +45,22 @@
 class H323_G7231Capability : public H323AudioCapability
 {
   public:
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323_G7231Capability(*this);
     }
 
-    virtual unsigned GetSubType() const
+    virtual unsigned GetSubType() const override
     {
       return H245_AudioCapability::e_g7231;
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return OpalG7231_6k3;
     }
 
-    virtual PBoolean OnSendingPDU(H245_AudioCapability & pdu, unsigned packetSize) const
+    virtual PBoolean OnSendingPDU(H245_AudioCapability & pdu, unsigned packetSize) const override
     {
       pdu.SetTag(H245_AudioCapability::e_g7231);
       H245_AudioCapability_g7231 & g7231 = pdu;
@@ -69,7 +69,7 @@ class H323_G7231Capability : public H323AudioCapability
       return true;
     }
 
-    virtual PBoolean OnReceivedPDU(const H245_AudioCapability & pdu, unsigned & packetSize)
+    virtual PBoolean OnReceivedPDU(const H245_AudioCapability & pdu, unsigned & packetSize) override
     {
       if (pdu.GetTag() != H245_AudioCapability::e_g7231)
         return false;
@@ -96,12 +96,12 @@ class H323_G7231_Cisco_A_Capability : public H323NonStandardAudioCapability
     {
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323_G7231_Cisco_A_Capability(*this);
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return OpalG7231_6k3;
     }
@@ -120,12 +120,12 @@ class H323_G7231_Cisco_AR_Capability : public H323NonStandardAudioCapability
     {
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323_G7231_Cisco_AR_Capability(*this);
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return OpalG7231_6k3;
     }
@@ -166,7 +166,7 @@ class OpalG7231Format : public OpalAudioFormatInternal
     }
 
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalG7231Format(*this);
     }

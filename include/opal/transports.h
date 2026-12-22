@@ -1440,7 +1440,7 @@ class OpalInternalIPTransportTemplate : public OpalInternalIPTransport
       const OpalTransportAddress & address,
       OpalEndPoint & endpoint,
       OpalTransportAddress::BindOptions options
-    ) const
+    ) const override
     {
       return new ListenerType(endpoint, address, options);
     }
@@ -1449,7 +1449,7 @@ class OpalInternalIPTransportTemplate : public OpalInternalIPTransport
       const OpalTransportAddress & address,
       OpalEndPoint & endpoint,
       OpalTransportAddress::BindOptions options
-    ) const
+    ) const override
     {
       PIPSocketAddressAndPort ap;
       PBoolean reuseAddr;

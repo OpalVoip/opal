@@ -50,17 +50,17 @@ static unsigned char	EasyG729A_CapType = PluginCodec_H323AudioCodec_g729AnnexA;	
 class G729A_EasyCodec : public EasyCodec
 { 
   public: 
-	unsigned long init_encoder() 
+	unsigned long init_encoder() override 
 		{ return EasyG729A_init_encoder();} 
-	bool encoder(unsigned long hEncoder, short *speech, unsigned char *bitstream) 
+	bool encoder(unsigned long hEncoder, short *speech, unsigned char *bitstream) override 
 		{ return EasyG729A_encoder(hEncoder, speech, bitstream);} 
-	bool release_encoder(unsigned long hEncoder)
+	bool release_encoder(unsigned long hEncoder) override
 		{ return EasyG729A_release_encoder(hEncoder);} 
-	unsigned long init_decoder() 
+	unsigned long init_decoder() override 
 		{ return EasyG729A_init_decoder();} 
-	bool decoder(unsigned long hDecoder, unsigned char *bitstream, short *synth_short) 
+	bool decoder(unsigned long hDecoder, unsigned char *bitstream, short *synth_short) override 
 		{ return EasyG729A_decoder(hDecoder, bitstream, synth_short);} 
-	bool release_decoder(unsigned long hDecoder) 
+	bool release_decoder(unsigned long hDecoder) override 
 		{ return EasyG729A_release_decoder(hDecoder);}  
 }; 
 

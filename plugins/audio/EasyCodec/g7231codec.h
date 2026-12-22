@@ -54,17 +54,17 @@ static unsigned char	EasyG7231_63_CapType = PluginCodec_H323AudioCodec_g7231;	//
 class G7231_EasyCodec : public EasyCodec
 { 
   public: 
-	virtual unsigned long init_encoder() 
+	virtual unsigned long init_encoder() override 
 		{ return EasyG7231_init_encoder(Is63);} 
-	virtual bool encoder(unsigned long hEncoder, short *speech, unsigned char *bitstream) 
+	virtual bool encoder(unsigned long hEncoder, short *speech, unsigned char *bitstream) override 
 		{ return EasyG7231_encoder(hEncoder, speech, bitstream);} 
-	virtual bool release_encoder(unsigned long hEncoder)
+	virtual bool release_encoder(unsigned long hEncoder) override
 		{ return EasyG7231_release_encoder(hEncoder);} 
-	virtual unsigned long init_decoder() 
+	virtual unsigned long init_decoder() override 
 		{ return EasyG7231_init_decoder(Is63);} 
-	virtual bool decoder(unsigned long hDecoder, unsigned char *bitstream, short *synth_short) 
+	virtual bool decoder(unsigned long hDecoder, unsigned char *bitstream, short *synth_short) override 
 		{ return EasyG7231_decoder(hDecoder, bitstream, synth_short);} 
-	virtual bool release_decoder(unsigned long hDecoder) 
+	virtual bool release_decoder(unsigned long hDecoder) override 
 		{ return EasyG7231_release_decoder(hDecoder);}  
   protected:
 	bool Is63;

@@ -61,12 +61,12 @@ class H264Frame : public OpalPluginFrame
 public:
   H264Frame();
 
-  virtual const char * GetName() const { return "RFC3984"; }
-  virtual bool Reset(size_t len = 0);
-  virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags);
-  virtual bool AddPacket(const PluginCodec_RTP & frame, unsigned & flags);
-  virtual bool Append(const uint8_t * data, size_t len);
-  virtual bool IsIntraFrame() const;
+  virtual const char * GetName() const override { return "RFC3984"; }
+  virtual bool Reset(size_t len = 0) override;
+  virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override;
+  virtual bool AddPacket(const PluginCodec_RTP & frame, unsigned & flags) override;
+  virtual bool Append(const uint8_t * data, size_t len) override;
+  virtual bool IsIntraFrame() const override;
 
 
   void Allocate(uint32_t numberOfNALs);

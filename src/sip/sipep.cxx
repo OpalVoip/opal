@@ -49,7 +49,7 @@ class SIP_PDU_Work : public SIPWorkItem
     SIP_PDU_Work(SIPEndPoint & ep, const PString & token, SIP_PDU * pdu);
     virtual ~SIP_PDU_Work();
 
-    virtual void Work();
+    virtual void Work() override;
 
     SIP_PDU * m_pdu;
 };

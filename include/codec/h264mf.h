@@ -41,9 +41,9 @@ class OpalH264FormatInternal : public OpalVideoFormatInternal
     };
 
     OpalH264FormatInternal(const char * formatName, PacketizationMode mode);
-    virtual PObject * Clone() const;
-    virtual bool ToNormalisedOptions();
-    virtual bool ToCustomisedOptions();
+    virtual PObject * Clone() const override;
+    virtual bool ToNormalisedOptions() override;
+    virtual bool ToCustomisedOptions() override;
 };
 
 

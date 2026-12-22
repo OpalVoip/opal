@@ -304,24 +304,24 @@ class OpalFaxSession : public OpalMediaSession
     OpalFaxSession(const Init & init);
     ~OpalFaxSession();
 
-    virtual const PCaselessString & GetSessionType() const { return UDPTL(); }
-    virtual void AttachTransport(const OpalMediaTransportPtr & transport);
-    virtual bool Open(const PString & localInterface, const OpalTransportAddress & remoteAddress);
-    virtual bool IsOpen() const;
-    virtual bool Close();
+    virtual const PCaselessString & GetSessionType() const override { return UDPTL(); }
+    virtual void AttachTransport(const OpalMediaTransportPtr & transport) override;
+    virtual bool Open(const PString & localInterface, const OpalTransportAddress & remoteAddress) override;
+    virtual bool IsOpen() const override;
+    virtual bool Close() override;
 
     virtual OpalMediaStream * CreateMediaStream(
       const OpalMediaFormat & mediaFormat, 
       unsigned sessionID, 
       bool isSource
-    );
+    ) override;
 
     bool WriteData(RTP_DataFrame & frame);
     bool ReadData(RTP_DataFrame & frame);
 
     void ApplyMediaOptions(const OpalMediaFormat & mediaFormat);
 
-    virtual void GetStatistics(OpalMediaStatistics & statistics, bool receiver) const;
+    virtual void GetStatistics(OpalMediaStatistics & statistics, bool receiver) const override;
 
   protected:
     void SetFrameFromIFP(RTP_DataFrame & frame, const PASN_OctetString & ifp, unsigned sequenceNumber);

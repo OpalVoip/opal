@@ -608,7 +608,7 @@ public:
   }
 
 
-  virtual bool SetOption(const char * optionName, const char * optionValue)
+  virtual bool SetOption(const char * optionName, const char * optionValue) override
   {
     if (strcasecmp(optionName, MaxNaluSize.m_name) == 0)
       return SetOptionUnsigned(m_maxNALUSize, optionValue, 256, 8192);
@@ -686,7 +686,7 @@ public:
   }
 
 
-  virtual bool OnChangedOptions()
+  virtual bool OnChangedOptions() override
   {
     /* After all the options are set via SetOptions() this is called if any
        of them changed. This would do whatever is needed to set parmaeters
@@ -720,14 +720,14 @@ public:
 
 
   /// Get options that are "active" and may be different from the last SetOptions() call.
-  virtual bool GetActiveOptions(PluginCodec_OptionMap & options)
+  virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
   {
     options.SetUnsigned(m_frameTime, PLUGINCODEC_OPTION_FRAME_TIME);
     return true;
   }
 
 
-  virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+  virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
   {
     size_t len = BaseClass::GetStatistics(bufferPtr, bufferSize);
     len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);

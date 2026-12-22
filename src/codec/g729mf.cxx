@@ -68,17 +68,17 @@ template <G729SubTypes subtype>
 class H323_G729CapabilityTemplate : public H323AudioCapability
 {
   public:
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323_G729CapabilityTemplate(*this);
     }
 
-    virtual unsigned GetSubType() const
+    virtual unsigned GetSubType() const override
     {
       return G729SubType[subtype];
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return G729Name[subtype];
     }
@@ -111,7 +111,7 @@ class OpalG729Format : public OpalAudioFormatInternal
     }
 
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalG729Format(*this);
     }

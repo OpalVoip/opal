@@ -253,17 +253,17 @@ class OpusPluginMediaFormat : public PluginCodec_AudioFormat<MY_CODEC>
       m_flags |= PluginCodec_SetChannels(2) | PluginCodec_RTPTypeShared | PluginCodec_EmptyPayload;
     }
 
-    virtual bool IsValidForProtocol(const char * protocol) const
+    virtual bool IsValidForProtocol(const char * protocol) const override
 	{
 		return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) == 0;
 	}
 
-	virtual bool ToNormalised(OptionMap & /*original*/, OptionMap & /*changed*/) const
+	virtual bool ToNormalised(OptionMap & /*original*/, OptionMap & /*changed*/) const override
 	{
 		return true;
 	}
 
-    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
     {
       changed[PlaybackStereo.m_name] = changed[CaptureStereo.m_name] = m_actualChannels == 1 ? "0" : "1";
       return true;
@@ -309,7 +309,7 @@ class OpusPluginCodec : public PluginCodec<MY_CODEC>
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, UseInBandFEC.m_name) == 0) {
         if (!SetOptionBoolean(m_useInBandFEC, optionValue))
@@ -404,7 +404,7 @@ class OpusPluginEncoder : public OpusPluginCodec
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       int error;
       if ((m_encoder = opus_encoder_create(m_sampleRate, m_channels, OPUS_APPLICATION_VOIP, &error)) != NULL)
@@ -415,7 +415,7 @@ class OpusPluginEncoder : public OpusPluginCodec
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, DynamicPacketLoss.m_name) == 0) {
         if (!SetOptionUnsigned(m_dynamicPacketLoss, optionValue, 0, 100))
@@ -438,7 +438,7 @@ class OpusPluginEncoder : public OpusPluginCodec
     }
 
 
-    virtual bool OnChangedOptions()
+    virtual bool OnChangedOptions() override
     {
       if (m_encoder == NULL)
         return false;
@@ -463,7 +463,7 @@ class OpusPluginEncoder : public OpusPluginCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       if (fromLen == 0) {
         static const short silence[20 * 48] = { };
@@ -527,7 +527,7 @@ class OpusPluginDecoder : public OpusPluginCodec
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       int error;
       if ((m_decoder = opus_decoder_create(m_sampleRate, m_channels, &error)) != NULL)
@@ -542,7 +542,7 @@ class OpusPluginDecoder : public OpusPluginCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       if (m_decodeState == AwaitingInitialPacket && fromLen == 0) {
         /* We need at least one packet for OPUS_GET_LAST_PACKET_DURATION to work,

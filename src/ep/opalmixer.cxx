@@ -1723,7 +1723,7 @@ public:
   {
   }
 
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return "application/conference-info+xml";
   }
@@ -1732,7 +1732,7 @@ public:
 #if OPAL_PTLIB_EXPAT
     notifyInfo
 #endif
-    )
+    ) override
   {
     PTRACE(4, "SIP\tProcessing conference NOTIFY");
 
@@ -1757,7 +1757,7 @@ public:
 #endif
   }
 
-  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * body)
+  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * body) override
   {
     const OpalConferenceState * state = dynamic_cast<const OpalConferenceState *>(body);
     if (state == NULL)

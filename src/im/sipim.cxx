@@ -60,10 +60,10 @@ class OpalSIPIMMediaDefinition : public OpalRTPAVPMediaDefinition
     {
     }
 
-    virtual PString GetSDPMediaType() const { static PConstCaselessString const s("message"); return s; }
-    virtual PString GetSDPTransportType() const { static PConstCaselessString const s("sip"); return s; }
+    virtual PString GetSDPMediaType() const override { static PConstCaselessString const s("message"); return s; }
+    virtual PString GetSDPTransportType() const override { static PConstCaselessString const s("sip"); return s; }
 
-    SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const;
+    SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const override;
 };
 
 OPAL_MEDIATYPE(OpalSIPIMMedia);

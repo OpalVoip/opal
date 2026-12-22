@@ -51,7 +51,7 @@ class H323H263baseCapability : public H323H263Capability
     {
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323H263baseCapability(*this);
     }
@@ -65,7 +65,7 @@ class H323H263plusCapability : public H323H263Capability
     {
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323H263plusCapability(*this);
     }
@@ -172,18 +172,18 @@ class OpalH263FormatInternal : public OpalVideoFormatInternal
     }
 
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalH263FormatInternal(*this);
     }
 
 
-    virtual bool ToNormalisedOptions()
+    virtual bool ToNormalisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToNormalised",) ClampToNormalised) && OpalVideoFormatInternal::ToNormalisedOptions();
     }
 
-    virtual bool ToCustomisedOptions()
+    virtual bool ToCustomisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToCustomised",) ClampToCustomised) && OpalVideoFormatInternal::ToCustomisedOptions();
     }
@@ -214,7 +214,7 @@ const OpalVideoFormat & GetOpalH263plus()
 
 struct OpalKeyFrameDetectorH263 : OpalVideoFormat::FrameDetector
 {
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size < 8)
       return OpalVideoFormat::e_UnknownFrameType;
@@ -237,7 +237,7 @@ struct OpalKeyFrameDetectorH263 : OpalVideoFormat::FrameDetector
 
 struct OpalKeyFrameDetectorRFC2190 : OpalKeyFrameDetectorH263
 {
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     // RFC 2190 header length
     static const PINDEX ModeLen[4] = { 4, 4, 8, 12 };
@@ -258,7 +258,7 @@ PFACTORY_CREATE(OpalVideoFormat::FrameDetectFactory, OpalKeyFrameDetectorRFC2190
 
 struct OpalKeyFrameDetectorRFC4629 : OpalKeyFrameDetectorH263
 {
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size < 6)
       return OpalVideoFormat::e_UnknownFrameType;

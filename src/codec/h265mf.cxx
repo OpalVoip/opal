@@ -113,7 +113,7 @@ struct OpalKeyFrameDetectorH265 : OpalVideoFormat::FrameDetector
     , m_gotPPS(false)
   { }
 
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size > 2) {
       switch (*rtp++ >> 1) {

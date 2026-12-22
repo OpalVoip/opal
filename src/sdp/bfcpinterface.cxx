@@ -353,7 +353,7 @@ public:
   virtual bool OnBfcpServerEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent);
 
 #if PTRACING
-  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args)
+  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args) override
   {
     if (PTrace::CanTrace(iErrorLevel))
       PTrace::Begin(iErrorLevel, pcFile, iLine, this, PTraceModule()) << pvsprintf(pcFormat, args) << PTrace::End;
@@ -537,7 +537,7 @@ public:
   bool floorReleaseStatusAborted(BFCP_fsm::st_BFCP_fsm_event* p_evt);
 
 #if PTRACING
-  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args)
+  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args) override
   {
     if (PTrace::CanTrace(iErrorLevel))
       PTrace::Begin(iErrorLevel, pcFile, iLine, this, PTraceModule()) << pvsprintf(pcFormat, args) << PTrace::End;

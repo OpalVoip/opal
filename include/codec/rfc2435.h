@@ -55,7 +55,7 @@ class OpalRFC2435Encoder : public OpalVideoTranscoder
   PCLASSINFO(OpalRFC2435Encoder, OpalVideoTranscoder);
   public:
     OpalRFC2435Encoder();
-    bool ConvertFrames(const RTP_DataFrame & input, RTP_DataFrameList & output);
+    bool ConvertFrames(const RTP_DataFrame & input, RTP_DataFrameList & output) override;
 
   public:
     struct jpeg_compress_struct m_jpegCompressor;
@@ -69,7 +69,7 @@ class OpalRFC2435Decoder : public OpalVideoTranscoder
   public:
     OpalRFC2435Decoder();
 
-    bool ConvertFrames(const RTP_DataFrame & input, RTP_DataFrameList & output);
+    bool ConvertFrames(const RTP_DataFrame & input, RTP_DataFrameList & output) override;
 };
 
 /////////////////////////////////////////////////////////////////////////////

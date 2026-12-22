@@ -46,7 +46,7 @@ class Opal_G711_PCM : public OpalStreamedTranscoder {
    virtual PBoolean Convert(
       const RTP_DataFrame & input,  ///<  Input data
       RTP_DataFrame & output        ///<  Output data
-    );
+    ) override;
 
   protected:
     OpalG711_PLC m_plc;
@@ -60,7 +60,7 @@ class Opal_G711_PCM : public OpalStreamedTranscoder {
 class Opal_G711_uLaw_PCM : public Opal_G711_PCM {
   public:
     Opal_G711_uLaw_PCM();
-    virtual int ConvertOne(int sample) const;
+    virtual int ConvertOne(int sample) const override;
     static int ConvertSample(int sample);
 };
 
@@ -70,7 +70,7 @@ class Opal_G711_uLaw_PCM : public Opal_G711_PCM {
 class Opal_PCM_G711_uLaw : public OpalStreamedTranscoder {
   public:
     Opal_PCM_G711_uLaw();
-    virtual int ConvertOne(int sample) const;
+    virtual int ConvertOne(int sample) const override;
     static int ConvertSample(int sample);
 };
 
@@ -80,7 +80,7 @@ class Opal_PCM_G711_uLaw : public OpalStreamedTranscoder {
 class Opal_G711_ALaw_PCM : public Opal_G711_PCM {
   public:
     Opal_G711_ALaw_PCM();
-    virtual int ConvertOne(int sample) const;
+    virtual int ConvertOne(int sample) const override;
     static int ConvertSample(int sample);
 };
 
@@ -90,7 +90,7 @@ class Opal_G711_ALaw_PCM : public Opal_G711_PCM {
 class Opal_PCM_G711_ALaw : public OpalStreamedTranscoder {
   public:
     Opal_PCM_G711_ALaw();
-    virtual int ConvertOne(int sample) const;
+    virtual int ConvertOne(int sample) const override;
     static int ConvertSample(int sample);
 };
 

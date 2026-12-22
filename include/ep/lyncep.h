@@ -207,7 +207,7 @@ class OpalLyncEndPoint : public OpalEndPoint, public OpalLyncShimBase
         destroying the object and can be handy to make sure some things are
         stopped before the vtable gets clobbered.
         */
-    virtual void ShutDown();
+    virtual void ShutDown() override;
 
     /**Get the data formats this endpoint is capable of operating.
        This provides a list of media data format names that may be used by an
@@ -216,7 +216,7 @@ class OpalLyncEndPoint : public OpalEndPoint, public OpalLyncShimBase
        Note that a specific connection may not actually support all of the
        media formats returned here, but should return no more.
        */
-    virtual OpalMediaFormatList GetMediaFormats() const;
+    virtual OpalMediaFormatList GetMediaFormats() const override;
 
     /** Set up a connection to a remote party.
         This is called from the OpalManager::MakeConnection() function once
@@ -251,12 +251,12 @@ class OpalLyncEndPoint : public OpalEndPoint, public OpalLyncShimBase
       void * userData,                         ///<  Arbitrary data to pass to connection
       unsigned int options,                    ///<  options to pass to conneciton
       OpalConnection::StringOptions * stringOptions  ///<  complex string options
-    );
+    ) override;
 
     /** Execute garbage collection for endpoint.
         Returns true if all garbage has been collected.
         */
-    virtual PBoolean GarbageCollection();
+    virtual PBoolean GarbageCollection() override;
   //@}
 
   /**@name User registrations */
@@ -322,7 +322,7 @@ class OpalLyncEndPoint : public OpalEndPoint, public OpalLyncShimBase
     const PTimeInterval & GetTransferDelay() const { return m_transferDelay; }
 
   protected:
-    virtual bool OnApplicationProvisioning(ApplicationEndpoint * aep);
+    virtual bool OnApplicationProvisioning(ApplicationEndpoint * aep) override;
     virtual void OnIncomingLyncCall(const IncomingLyncCallInfo & info) override;
 
     Platform * m_platform;
@@ -365,13 +365,13 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
         "remote". While pc, pots and ivr are not as the entity being connected
         to is intrinsically local.
     */
-    virtual bool IsNetworkConnection() const { return true; }
+    virtual bool IsNetworkConnection() const override { return true; }
 
     /** Start an outgoing connection.
         This function will initiate the connection to the remote entity, for
         example in H.323 it sends a SETUP, in SIP it sends an INVITE etc.
     */
-    virtual PBoolean SetUpConnection();
+    virtual PBoolean SetUpConnection() override;
 
     /** Clean up the termination of the connection.
         This function can do any internal cleaning up and waiting on background
@@ -388,13 +388,13 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
         An application will not typically call this function as it is used by
         the OpalManager during a release of the connection.
       */
-    virtual void OnReleased();
+    virtual void OnReleased() override;
 
     /**Get the data formats this connection is capable of operating.
        This provides a list of media data format names that a
        OpalMediaStream may be created in within this connection.
       */
-    virtual OpalMediaFormatList GetMediaFormats() const;
+    virtual OpalMediaFormatList GetMediaFormats() const override;
 
     /**Indicate to remote endpoint an alert is in progress.
        If this is an incoming connection and the AnswerCallResponse is in a
@@ -407,11 +407,11 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
     virtual PBoolean SetAlerting(
       const PString & calleeName,   ///<  Name of endpoint being alerted.
       PBoolean withMedia                ///<  Open media with alerting
-    );
+    ) override;
 
     /**Indicate to remote endpoint we are connected.
       */
-    virtual PBoolean SetConnected();
+    virtual PBoolean SetConnected() override;
 
     /**Forward incoming call to specified address.
        This would typically be called from within the OnIncomingCall()
@@ -424,7 +424,7 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
       */
     virtual PBoolean ForwardCall(
       const PString & forwardParty   ///<  Party to forward call to.
-    );
+    ) override;
 
     /**Initiate the transfer of an existing call (connection) to a new remote 
        party.
@@ -434,7 +434,7 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
      */
     virtual bool TransferConnection(
       const PString & remoteParty   ///<  Remote party to transfer the existing call to
-    );
+    ) override;
 
     /**Send a user input indication to the remote endpoint.
        This sends DTMF emulation user input indication.
@@ -450,7 +450,7 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
     virtual PBoolean SendUserInputTone(
       char tone,              ///<  DTMF tone code
       unsigned duration = 0   ///<  Duration of tone in milliseconds
-    );
+    ) override;
 
     /**Create a new media stream.
        This will create a media stream of an appropriate subclass as required
@@ -468,7 +468,7 @@ class OpalLyncConnection : public OpalConnection, public OpalLyncShimBase
       const OpalMediaFormat & mediaFormat, ///<  Media format for stream
       unsigned sessionID,                  ///<  Session number for stream
       PBoolean isSource                        ///<  Is a source stream
-    );
+    ) override;
   //@}
 
     void SetUpIncomingLyncCall(const IncomingLyncCallInfo & info);
@@ -525,11 +525,11 @@ class OpalLyncMediaStream : public OpalMediaStream, public OpalLyncShimBase
        The default behaviour sets the OpalLineInterfaceDevice format and
        calls Resume() on the associated OpalMediaPatch thread.
       */
-    virtual PBoolean Open();
+    virtual PBoolean Open() override;
 
     /**Returns true if the media stream is established.
     */
-    virtual bool IsEstablished() const;
+    virtual bool IsEstablished() const override;
 
     /**Read raw media data from the source media stream.
        The default behaviour reads from the OpalLine object.
@@ -538,7 +538,7 @@ class OpalLyncMediaStream : public OpalMediaStream, public OpalLyncShimBase
       BYTE * data,      ///<  Data buffer to read to
       PINDEX size,      ///<  Size of buffer
       PINDEX & length   ///<  Length of data actually read
-    );
+    ) override;
 
     /**Write raw media data to the sink media stream.
        The default behaviour writes to the OpalLine object.
@@ -547,16 +547,16 @@ class OpalLyncMediaStream : public OpalMediaStream, public OpalLyncShimBase
       const BYTE * data,   ///<  Data to write
       PINDEX length,       ///<  Length of data to read.
       PINDEX & written     ///<  Length of data actually written
-    );
+    ) override;
 
     /**Indicate if the media stream is synchronous.
        Returns true for LID streams.
       */
-    virtual PBoolean IsSynchronous() const;
+    virtual PBoolean IsSynchronous() const override;
   //@}
 
   protected:
-    virtual void InternalClose();
+    virtual void InternalClose() override;
 
     OpalLyncConnection         & m_connection;
     SpeechRecognitionConnector * m_inputConnector;

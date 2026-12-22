@@ -80,18 +80,18 @@ class OpalMPEG4FormatInternal : public OpalVideoFormatInternal
 #endif
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalMPEG4FormatInternal(*this);
     }
 
 
-    virtual bool ToNormalisedOptions()
+    virtual bool ToNormalisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToNormalised",) MyToNormalised) && OpalVideoFormatInternal::ToNormalisedOptions();
     }
 
-    virtual bool ToCustomisedOptions()
+    virtual bool ToCustomisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToCustomised",) MyToCustomised) && OpalVideoFormatInternal::ToCustomisedOptions();
     }
@@ -116,7 +116,7 @@ const OpalVideoFormat & GetOpalMPEG4()
 
 struct OpalKeyFrameDetectorMPEG4 : OpalVideoFormat::FrameDetector
 {
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size < 4 || rtp[0] != 0 || rtp[1] != 0 || rtp[2] != 1)
       return OpalVideoFormat::e_UnknownFrameType;
