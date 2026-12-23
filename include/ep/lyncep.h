@@ -567,7 +567,7 @@ class OpalLyncMediaStream : public OpalMediaStream, public OpalLyncShimBase
 };
 
 
-#endif // OPAL_LYNC_INTERNAL
+#endif // OPAL_LYNC_SHIM
 
 #endif // OPAL_LYNC
 

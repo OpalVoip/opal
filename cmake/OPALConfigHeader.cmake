@@ -9,8 +9,20 @@ function(opal_define name value)
   set_property(GLOBAL PROPERTY "OPAL_CONFIG_DEFINE_VALUE_${name}" "${value}")
 endfunction()
 
+# Replace @NAME@ in the template with value
+function(opal_substitute name value)
+  set_property(GLOBAL APPEND PROPERTY OPAL_CONFIG_SUBSTITUTE_NAMES "${name}")
+  set_property(GLOBAL PROPERTY "OPAL_CONFIG_SUBSTITUTE_VALUE_${name}" "${value}")
+endfunction()
+
 function(opal_write_config_header input output)
   file(READ "${input}" content)
+
+  get_property(names GLOBAL PROPERTY OPAL_CONFIG_SUBSTITUTE_NAMES)
+  foreach(name IN LISTS names)
+    get_property(value GLOBAL PROPERTY "OPAL_CONFIG_SUBSTITUTE_VALUE_${name}")
+    string(REPLACE "@${name}@" "${value}" content "${content}")
+  endforeach()
   get_property(names GLOBAL PROPERTY OPAL_CONFIG_DEFINE_NAMES)
   if(names)
     list(REMOVE_DUPLICATES names)

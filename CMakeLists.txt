@@ -230,6 +230,27 @@ if(BUILD_SHARED_LIBS AND MSVC)
   target_compile_definitions(opal INTERFACE OPAL_SHARED)
 endif()
 
+# The Lync shim is C++/CLI. Only a CLR project gets the .NET Framework
+# references, so it is an object library of its own, linked into opal.
+if(OPAL_LYNC_ENABLED)
+  add_library(opal_lync_shim OBJECT "${OPAL_SOURCE_DIR}/src/ep/lyncshim.cxx")
+  set_target_properties(opal_lync_shim PROPERTIES
+    COMMON_LANGUAGE_RUNTIME ""
+    DOTNET_TARGET_FRAMEWORK_VERSION "v4.7.2"
+    CXX_STANDARD "${OPAL_CXX_STANDARD}"
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF)
+  target_include_directories(opal_lync_shim PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/include"
+    "${OPAL_SOURCE_DIR}/include")
+  target_link_libraries(opal_lync_shim PRIVATE PTLib::ptlib)
+  # /clr needs /EHa, and is incompatible with the /RTC1 of Debug builds
+  target_compile_options(opal_lync_shim PRIVATE /EHa)
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/ep/lyncshim.cxx" PROPERTIES
+    VS_SETTINGS "BasicRuntimeChecks=Default")
+  target_sources(opal PRIVATE $<TARGET_OBJECTS:opal_lync_shim>)
+endif()
+
 # Unix: libopal, debug libopal_d, static libopal_s / libopal_d_s.
 # 64-bit MSVC matches the Visual Studio projects: opal64 / opal64d, and
 # opal64s / opal64sd when the library is static. Other Windows toolchains

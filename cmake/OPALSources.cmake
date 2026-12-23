@@ -61,6 +61,10 @@ endif()
 if(OPAL_IVR)
   list(APPEND OPAL_SOURCES src/ep/ivr.cxx src/ep/opalvxml.cxx)
 endif()
+if(OPAL_LYNC_ENABLED)
+  # The managed src/ep/lyncshim.cxx is built separately, see CMakeLists.txt
+  list(APPEND OPAL_SOURCES src/ep/lyncep.cxx)
+endif()
 if(OPAL_HAS_MIXER)
   list(APPEND OPAL_SOURCES
     src/opal/recording.cxx

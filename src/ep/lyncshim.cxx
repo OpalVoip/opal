@@ -1,5 +1,5 @@
 /*
- * lyncep.cxx
+ * lyncshim.cxx
  *
  * Header file for Lync (UCMA) interface
  *
