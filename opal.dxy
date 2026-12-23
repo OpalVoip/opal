@@ -23,9 +23,6 @@ here. The currently available pages are:
 \li \ref pageOpalConnections describes the working of the OpalConnection
 class, and the different stages used in call setup/teardown.
 
-\li \ref pageIAX2Protocol provides information on the working of the IAX2
-component of this library.
-
 \li \ref pageDocumentationTerms attempts to give a non circular description of
 the terms used in this documentation.
 
@@ -90,8 +87,8 @@ understood these terms, the inline documentation will make more sense.
 
 \li manager - supervises the instances of endpoints in a running
     application. Typically, there is one manager instance in an application,
-    which will maintain the H323EndPoint, SIPEndPoint and IAX2EndPoint
-    class. The application will (almost always) create a descendant of the
+    which will maintain the H323EndPoint and SIPEndPoint
+    classes. The application will (almost always) create a descendant of the
     OpalManager so as to gain access to the event handling and notification
     methods of Opal. The manager maintains a list of all active calls, with a
     list of instances of the OpalCall class.
@@ -100,15 +97,15 @@ understood these terms, the inline documentation will make more sense.
     protocol. There is (typically) one H323EndPoint class instance that
     handles all H323 calls.  
 
-    Note that OpalEndPoint is ancestor of all endoint classes. H323EndPoint,
-    SIPEndPoint, IAX2EndPoint are all extensions of the OpalEndPoint class.
+    Note that OpalEndPoint is ancestor of all endoint classes. H323EndPoint and
+    SIPEndPoint are extensions of the OpalEndPoint class.
 
 \li connection - supervises the call signaling and media control for a protocol.
     Consequently, the OpalConnection class will manage the "calling" of a peer
     as well as the negotiation on what form of media is to flow between them.
     
     Note that OpalConnection is ancestor of all connection
-    classes. H323Connection, SIPConnection, IAX2Connection are all extensions
+    classes. H323Connection and SIPConnection are extensions
     of the OpalConnection class.
 
 \li OpalCall - this contains information for one voip call. Consequently there

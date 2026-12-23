@@ -131,7 +131,6 @@
 #if OPAL_SDP
   #undef OPAL_SIP
 #endif
-#undef  OPAL_IAX2
 #undef  OPAL_SKINNY
 #undef  OPAL_LID
 #undef  OPAL_T120DATA
