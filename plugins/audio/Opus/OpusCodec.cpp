@@ -263,7 +263,7 @@ class OpusPluginMediaFormat : public PluginCodec_AudioFormat<MY_CODEC>
 		return true;
 	}
 
-    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
+    virtual bool ToCustomised(OptionMap & /*original*/, OptionMap & changed) const override
     {
       changed[PlaybackStereo.m_name] = changed[CaptureStereo.m_name] = m_actualChannels == 1 ? "0" : "1";
       return true;
@@ -463,7 +463,7 @@ class OpusPluginEncoder : public OpusPluginCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags) override
+                             unsigned & /*flags*/) override
     {
       if (fromLen == 0) {
         static const short silence[20 * 48] = { };
@@ -542,7 +542,7 @@ class OpusPluginDecoder : public OpusPluginCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags) override
+                             unsigned & /*flags*/) override
     {
       if (m_decodeState == AwaitingInitialPacket && fromLen == 0) {
         /* We need at least one packet for OPUS_GET_LAST_PACKET_DURATION to work,

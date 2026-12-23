@@ -24,6 +24,10 @@
 #define _CRT_NONSTDC_NO_DEPRECATE 1
 #define _CRT_SECURE_NO_WARNINGS 1
 
+#ifdef _MSC_VER
+  #pragma warning(disable:4100)
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -53,7 +57,7 @@ static void * CreateEncoder(const struct PluginCodec_Definition * codec)
     return 0;
 
   if (WebRtcIsac_EncoderInit(context, 1) == 0 &&
-      WebRtcIsac_SetEncSampRate(context, codec->sampleRate) == 0 &&
+      WebRtcIsac_SetEncSampRate(context, (uint16_t)codec->sampleRate) == 0 &&
       WebRtcIsac_Control(context, codec->bitsPerSec, 30) == 0)
     return context;
 
@@ -68,7 +72,7 @@ static void * CreateDecoder(const struct PluginCodec_Definition * codec)
   if (WebRtcIsac_Create(&context) != 0)
     return 0;
 
-  if (WebRtcIsac_DecoderInit(context) == 0 && WebRtcIsac_SetDecSampRate(context, codec->sampleRate) == 0)
+  if (WebRtcIsac_DecoderInit(context) == 0 && WebRtcIsac_SetDecSampRate(context, (uint16_t)codec->sampleRate) == 0)
     return context;
 
   WebRtcIsac_Free(context);
@@ -133,7 +137,7 @@ static int DecodeAudio(const struct PluginCodec_Definition * codec,
   if (*toLen < (unsigned)samples)
     return 0;
 
-  if ((result = WebRtcIsac_Decode((ISACStruct *)context, (const uint16_t*)from, *fromLen, (int16_t*)to, &speechType)) < 0)
+  if ((result = WebRtcIsac_Decode((ISACStruct *)context, (const uint16_t*)from, (uint16_t)*fromLen, (int16_t*)to, &speechType)) < 0)
     return 0;
 
   // set output lengths

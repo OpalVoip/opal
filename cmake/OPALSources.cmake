@@ -264,12 +264,20 @@ endif()
 
 list(TRANSFORM OPAL_SOURCES PREPEND "${OPAL_SOURCE_DIR}/")
 
-# Vendored BFCP checks WIN32. MinGW defines _WIN32 and leaves WIN32 unset,
-# so the Unix headers (arpa/inet.h) are selected.
-if(OPAL_BFCP AND WIN32)
+if(OPAL_BFCP)
   set(_opal_bfcp_abs "")
   foreach(_src IN LISTS _opal_bfcp_sources)
     list(APPEND _opal_bfcp_abs "${OPAL_SOURCE_DIR}/${_src}")
   endforeach()
-  set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_DEFINITIONS "WIN32")
+  # Vendored BFCP checks WIN32. MinGW defines _WIN32 and leaves WIN32 unset,
+  # so the Unix headers (arpa/inet.h) are selected.
+  if(WIN32)
+    set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_DEFINITIONS "WIN32")
+  endif()
+  # Vendored BFCP code we do not maintain, so do not report its warnings.
+  if(MSVC)
+    set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_OPTIONS /W0)
+  else()
+    set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_OPTIONS -w)
+  endif()
 endif()

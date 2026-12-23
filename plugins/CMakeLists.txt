@@ -24,6 +24,15 @@ function(opal_add_plugin name family)
     RUNTIME DESTINATION "${OPAL_PLUGIN_INSTALL_DIR}/${family}")
 endfunction()
 
+# Third party codec sources we do not maintain; silence their MSVC warnings.
+function(opal_plugin_no_warnings)
+  if(MSVC)
+    set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS /W0)
+  else()
+    set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS -w)
+  endif()
+endfunction()
+
 set(OPAL_PLUGIN_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/opal-${OPAL_VERSION}")
 if(WIN32 AND (MINGW OR CYGWIN))
   set(OPAL_PLUGIN_INSTALL_DIR "plugins")
@@ -63,6 +72,7 @@ if(OPAL_OBSOLETE_CODECS)
 endif()
 
 opal_add_plugin(ima_adpcm audio audio/IMA_ADPCM/ima_adpcm.c)
+opal_plugin_no_warnings(audio/IMA_ADPCM/ima_adpcm.c)
 
 if(OPAL_OBSOLETE_CODECS)
   file(GLOB _lpc10 audio/LPC_10/src/*.c)
@@ -266,6 +276,7 @@ endif()
 
 file(GLOB _silk audio/SILK/SILK_SDK/src/*.c)
 opal_add_plugin(silk audio audio/SILK/SILKCodec.cpp ${_silk})
+opal_plugin_no_warnings(${_silk})
 target_include_directories(silk_ptplugin PRIVATE
   audio/SILK/SILK_SDK/interface
   audio/SILK/SILK_SDK/src)
@@ -279,11 +290,17 @@ endif()
 
 file(GLOB _isac audio/iSAC/iSAC/*.c)
 opal_add_plugin(iSAC audio audio/iSAC/iSACcodec.c ${_isac})
+opal_plugin_no_warnings(${_isac})
 target_include_directories(iSAC_ptplugin PRIVATE audio/iSAC/iSAC)
 target_link_libraries(iSAC_ptplugin PRIVATE ${OPAL_PLUGIN_LIBM})
 
 opal_add_plugin(gsmamrcodec audio
   audio/gsm-amr/amrcodec.c
+  audio/gsm-amr/src/interf_enc.c
+  audio/gsm-amr/src/interf_dec.c
+  audio/gsm-amr/src/sp_dec.c
+  audio/gsm-amr/src/sp_enc.c)
+opal_plugin_no_warnings(
   audio/gsm-amr/src/interf_enc.c
   audio/gsm-amr/src/interf_dec.c
   audio/gsm-amr/src/sp_dec.c
