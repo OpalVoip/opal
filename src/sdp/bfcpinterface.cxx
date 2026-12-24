@@ -894,13 +894,11 @@ bool BFCPSession::Open(const PString & localInterface, const OpalTransportAddres
       break;
 
     case BFCP_OVER_UDP:
-      char udpInterface[100];
+      PString udpInterface;
       if (m_localIP.IsValid() && !m_localIP.IsAny())
-        strcpy(udpInterface, m_localIP.AsString());
-      else
-        udpInterface[0] = '\0';
-      m_server->m_BFCPServer->OpenUdpConnection(REMOTE_CLIENT_USER_ID, udpInterface, m_localPort);
-      m_server->m_BFCPServer->OpenUdpConnection(LOCAL_CLIENT_USER_ID, udpInterface, m_localPort + BFCP_OVER_UDP_SOCKET_OFFSET);
+        udpInterface = m_localIP.AsString();
+      m_server->m_BFCPServer->OpenUdpConnection(REMOTE_CLIENT_USER_ID, udpInterface.data(), m_localPort);
+      m_server->m_BFCPServer->OpenUdpConnection(LOCAL_CLIENT_USER_ID, udpInterface.data(), m_localPort + BFCP_OVER_UDP_SOCKET_OFFSET);
 
       m_localIP.FromString(udpInterface);
       if (m_participant->m_BFCPParticipant->OpenTcpConnection(m_localIP.AsString(),

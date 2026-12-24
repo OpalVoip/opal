@@ -1627,7 +1627,7 @@ RTP_ControlFrame::ApplDefinedInfo::ApplDefinedInfo(const char * type,
 {
   memset(m_type, 0, sizeof(m_type));
   if (type != NULL)
-    strncpy(m_type, type, sizeof(m_type)-1);
+    memcpy(m_type, type, std::min(strlen(type), sizeof(m_type) - 1));
 }
 
 

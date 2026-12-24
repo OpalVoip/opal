@@ -166,7 +166,7 @@ static int MergeCustomResolution(const char * dest, const char * src, char * res
   }
 
   if (resultCount == 0)
-    strcpy(result, strdup(DEFAULT_CUSTOM_MPI));
+    snprintf(result, size, "%s", DEFAULT_CUSTOM_MPI);
   else {
     size_t len = 0;
     for (size_t i = 0; i < resultCount; ++i)

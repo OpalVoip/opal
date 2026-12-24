@@ -340,6 +340,17 @@ public:
 };
 
 
+static char * sdup(const std::string & str)
+{
+  size_t len = str.length()+1;
+  char * copy = (char *)malloc(len);
+  if (copy == NULL)
+    throw std::bad_alloc();
+
+  memcpy(copy, str.c_str(), len);
+  return copy;
+}
+
 class PluginCodec_OptionMap : public PluginCodec_OptionMapBase, public PluginCodec_Utilities
 {
   public:
@@ -374,8 +385,8 @@ class PluginCodec_OptionMap : public PluginCodec_OptionMapBase, public PluginCod
 
       char ** opt = options;
       for (const_iterator it = begin(); it != end(); ++it) {
-        *opt++ = strdup(it->first.c_str());
-        *opt++ = strdup(it->second.c_str());
+        *opt++ = sdup(it->first);
+        *opt++ = sdup(it->second);
       }
 
       return options;

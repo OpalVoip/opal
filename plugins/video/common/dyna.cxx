@@ -48,23 +48,26 @@ bool DynaLink::Open(const char *name)
     return true;
 
   // Try the current directory
-  char ptlibPath[1024] = ".";
+  std::string ptlibPath = ".";
   // try directories specified in PTLIBPLUGINDIR
-  char * env = ::getenv("PTLIBPLUGINDIR");
-  if (env != NULL && *env != '\0') {
-    strcat(ptlibPath, DIR_TOKENISER);
-    strcat(ptlibPath, env);
+  std::string env;
+  if (PConfig::GetEnv("PTLIBPLUGINDIR", env) && !env.empty()) {
+    ptlibPath += DIR_TOKENISER;
+    ptlibPath += env;
   }
   else {
 #ifdef OPAL_PLUGIN_DIR
-    strcat(ptlibPath, DIR_TOKENISER OPAL_PLUGIN_DIR);
+    ptlibPath += DIR_TOKENISER;
+    ptlibPath += OPAL_PLUGIN_DIR;
 #elif _WIN32
-    strcat(ptlibPath, DIR_TOKENISER "C:\\PTLib_Plugins");
+    ptlibPath += DIR_TOKENISER;
+    ptlibPath += "C:\\PTLib_Plugins";
 #endif
   }
-  strcat(ptlibPath, DIR_TOKENISER "/usr/local/lib:/opt/local/lib");
+  ptlibPath += DIR_TOKENISER;
+  ptlibPath += "/usr/local/lib:/opt/local/lib";
 
-  char * p = ::strtok(ptlibPath, DIR_TOKENISER);
+  char * p = ::strtok(&ptlibPath[0], DIR_TOKENISER);
   while (p != NULL) {
     if (InternalOpen(p, name))
       return true;

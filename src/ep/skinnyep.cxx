@@ -427,9 +427,8 @@ bool OpalSkinnyEndPoint::PhoneDevice::SendRegisterMsg()
   PIPSocket::Address ip;
   m_transport.GetLocalAddress().GetIpAddress(ip);
 
-
-  strncpy(msg.m_deviceName, m_name, sizeof(msg.m_deviceName) - 1);
-  strncpy(msg.m_macAddress, PIPSocket::GetInterfaceMACAddress().ToUpper(), sizeof(msg.m_macAddress)-1);
+  m_name.ToBuffer(msg.m_deviceName, sizeof(msg.m_deviceName));
+  PIPSocket::GetInterfaceMACAddress().ToUpper().ToBuffer(msg.m_macAddress, sizeof(msg.m_macAddress));
   msg.m_ip = ip;
   msg.m_maxStreams = 5;
   msg.m_deviceType = m_deviceType;
