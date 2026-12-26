@@ -7,6 +7,10 @@ function(opal_add_plugin name family)
     "${OPAL_SOURCE_DIR}/include"
     "${CMAKE_BINARY_DIR}/include")
   target_link_libraries(${target} PRIVATE PTLib::ptlib)
+  if(MSVC)
+    # Plugins include shared sources with relative paths containing ".."
+    target_compile_options(${target} PRIVATE /wd4464)
+  endif()
   set_target_properties(${target} PROPERTIES
     PREFIX ""
     OUTPUT_NAME ${name}_ptplugin
@@ -47,11 +51,6 @@ if(NOT WIN32)
   file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/plugin_config.h" "#define HAVE_UNISTD_H 1\n")
 endif()
 
-if(OPAL_LID)
-  opal_add_plugin(sample_lid lid LID/sample_lid.cxx)
-  target_compile_definitions(sample_lid_ptplugin PRIVATE PLUGIN_DLL_EXPORTS)
-endif()
-
 if(OPAL_OBSOLETE_CODECS)
   opal_add_plugin(g726 audio
     audio/G726/g726codec.c
@@ -61,6 +60,7 @@ if(OPAL_OBSOLETE_CODECS)
     audio/G726/g726/g726_32.c
     audio/G726/g726/g726_40.c
     audio/G726/g726/g72x.c)
+  opal_plugin_no_warnings(audio/G726/g711.c)
   target_include_directories(g726_ptplugin PRIVATE audio/G726)
 
   opal_add_plugin(g722 audio

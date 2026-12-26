@@ -59,6 +59,7 @@ PLUGINCODEC_LICENSE(
 
 ///////////////////////////////////////////////////////////////////////////////
 
+#ifdef INCLUDE_HIGH_PROFILE
 static struct PluginCodec_Option const * const MyOptionTable_High[] = {
   &HiProfile,
   &Level,
@@ -83,6 +84,7 @@ static struct PluginCodec_Option const * const MyOptionTable_High[] = {
   &MediaPacketizationsH323_1,  // Note: must be last entry
   NULL
 };
+#endif // INCLUDE_HIGH_PROFILE
 
 static struct PluginCodec_Option const * const MyOptionTable_0[] = {
   &Profile,

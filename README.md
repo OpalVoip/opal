@@ -301,16 +301,15 @@ ends in `_ptplugin` and whose suffix matches the platform.
 These plugins are built from sources in the tree:
 
 - audio: `gsmamrcodec`, `iSAC`, `ima_adpcm`, `silk`
-- lid: `sample_lid`
 
 `-DOPAL_OBSOLETE_CODECS=ON` also builds these from sources in the tree:
 
 - audio: `g722`, `g7221`, `g7222`, `g726`, `gsm0610`, `iLBC`, `lpc10`
 - video: `h261_vic`
 
-`sample_lid` is the example line-interface plugin in `plugins/LID/sample_lid.cxx`.
-It is built when line interface devices are enabled. The plugin reports one
-device named `sample` and does not drive hardware. Copy that file to start a
+`plugins/LID/sample_lid.cxx` is an example line-interface plugin. It is not
+built. The plugin reports one device named `sample` and does not drive
+hardware. Copy that file to start a
 plugin for a real device. A `NULL` function pointer in the definition means
 that call is unimplemented.
 

@@ -128,7 +128,7 @@ class OpalPluginMediaOption : public base
         return base::Merge(option);
 
       char * result = NULL;
-      bool ok = m_mergeFunction(&result, base::AsString(), option.AsString());
+      bool ok = m_mergeFunction(&result, base::AsString(), option.AsString()) != 0;
 
       if (ok && result != NULL && base::FromString(result)) {
         PTRACE(4, "Changed media option \"" << base::GetName() << "\" from \"" << *this << "\" to \"" << result << '"');
@@ -365,7 +365,7 @@ void OpalPluginMediaFormatInternal::PopulateOptions(OpalMediaFormatInternal & fo
 
         case PluginCodec_H323GenericParameterDefinition::PluginCodec_GenericParameter_unsigned32Min :
           genericInfo.integerType = OpalMediaOption::H245GenericInfo::Unsigned32;
-          // Do next case
+          [[fallthrough]];
 
         case PluginCodec_H323GenericParameterDefinition::PluginCodec_GenericParameter_unsignedMin :
           mediaOption = new OpalMediaOptionUnsigned(name, ptr->readOnly, OpalMediaOption::MinMerge, ptr->value.integer);
@@ -373,7 +373,7 @@ void OpalPluginMediaFormatInternal::PopulateOptions(OpalMediaFormatInternal & fo
 
         case PluginCodec_H323GenericParameterDefinition::PluginCodec_GenericParameter_unsigned32Max :
           genericInfo.integerType = OpalMediaOption::H245GenericInfo::Unsigned32;
-          // Do next case
+          [[fallthrough]];
 
         case PluginCodec_H323GenericParameterDefinition::PluginCodec_GenericParameter_unsignedMax :
           mediaOption = new OpalMediaOptionUnsigned(name, ptr->readOnly, OpalMediaOption::MaxMerge, ptr->value.integer);
@@ -1132,7 +1132,7 @@ bool OpalPluginVideoTranscoder::DecodeFrames(const RTP_DataFrame & src, RTP_Data
     case e_MarkersInitial:
       m_currentFrameTimestamp = m_lastPacketTimestamp = newTimestamp;
       m_markersState = e_MarkersUnknown;
-      // Do next case
+      [[fallthrough]];
 
     case e_MarkersUnknown :
     case e_MarkersPossiblyGood:
@@ -1629,18 +1629,14 @@ OpalPluginCodecManager::~OpalPluginCodecManager()
 
 void OpalPluginCodecManager::OnLoadPlugin(PDynaLink & dll, P_INT_PTR code)
 {
-  PluginCodec_GetCodecFunction getCodecs;
-  {
-    PDynaLink::Function fn;
-    if (!dll.GetFunction(PString(signatureFunctionName), fn)) {
-      PTRACE(2, "Plugin Codec DLL " << dll.GetName() << " is not a plugin codec");
-      return;
-    }
-    getCodecs = (PluginCodec_GetCodecFunction)fn;
+  auto getCodecs = dll.GetFunctionAs<PluginCodec_GetCodecFunction>(signatureFunctionName);
+  if (!getCodecs) {
+    PTRACE(2, "Plugin Codec DLL " << dll.GetName() << " is not a plugin codec");
+    return;
   }
 
   unsigned int count;
-  const PluginCodec_Definition * codecs = (*getCodecs)(&count, PLUGIN_CODEC_VERSION);
+  const PluginCodec_Definition * codecs = getCodecs(&count, PLUGIN_CODEC_VERSION);
   if (codecs == NULL || count == 0) {
     PTRACE(1, "Plugin Codec DLL " << dll.GetName() << " contains no codec definitions");
     return;
@@ -2117,7 +2113,7 @@ H323Capability * CreateNonStandardAudioCap(const PluginCodec_Definition * codecD
   if (pluginData->capabilityMatchFunction != NULL) 
     return new H323CodecPluginNonStandardAudioCapability(codecDefn,
                                                          mediaFormat,
-                                                         (H323NonStandardCapabilityInfo::CompareFuncType)pluginData->capabilityMatchFunction,
+                                                         P_DISABLE_MSVC_WARNINGS(4191, (H323NonStandardCapabilityInfo::CompareFuncType)pluginData->capabilityMatchFunction),
                                                          pluginData->data,
                                                          pluginData->dataLength);
 
@@ -2242,8 +2238,8 @@ PBoolean H323GSMPluginCapability::OnSendingPDU(H245_AudioCapability & cap, unsig
   cap.SetTag(pluginSubType);
   H245_GSMAudioCapability & gsm = cap;
   gsm.m_audioUnitSize = packetSize * m_codecDefn->parm.audio.bytesPerFrame;
-  gsm.m_comfortNoise  = comfortNoise;
-  gsm.m_scrambled     = scrambled;
+  gsm.m_comfortNoise  = comfortNoise != 0;
+  gsm.m_scrambled     = scrambled != 0;
 
   return true;
 }
@@ -3092,7 +3088,7 @@ H323Capability * CreateNonStandardVideoCap(const PluginCodec_Definition * codecD
   if (pluginData->capabilityMatchFunction != NULL) 
     return new H323CodecPluginNonStandardVideoCapability(codecDefn,
                                                          mediaFormat,
-                                                         (H323NonStandardCapabilityInfo::CompareFuncType)pluginData->capabilityMatchFunction,
+                                                         P_DISABLE_MSVC_WARNINGS(4191, (H323NonStandardCapabilityInfo::CompareFuncType)pluginData->capabilityMatchFunction),
                                                          pluginData->data, pluginData->dataLength);
 
   return new H323CodecPluginNonStandardVideoCapability(codecDefn,

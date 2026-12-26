@@ -19,7 +19,6 @@
 			<BuildDependency Project="build/plugins/mpeg4_ffmpeg_ptplugin.vcxproj" />
 			<BuildDependency Project="build/plugins/openh264_ptplugin.vcxproj" />
 			<BuildDependency Project="build/plugins/opus_ptplugin.vcxproj" />
-			<BuildDependency Project="build/plugins/sample_lid_ptplugin.vcxproj" />
 			<BuildDependency Project="build/plugins/silk_ptplugin.vcxproj" />
 			<BuildDependency Project="build/plugins/vp8_webm_ptplugin.vcxproj" />
 			<BuildDependency Project="build/samples/callgen.vcxproj" />
@@ -109,10 +108,6 @@
 			<BuildDependency Project="D:/Work/develop/ptlib/build/ptlib.vcxproj" />
 		</Project>
 		<Project Path="build/plugins/opus_ptplugin.vcxproj" Id="1301eee8-81f3-3a59-8173-987d0330e616">
-			<BuildDependency Project="build/ZERO_CHECK.vcxproj" />
-			<BuildDependency Project="D:/Work/develop/ptlib/build/ptlib.vcxproj" />
-		</Project>
-		<Project Path="build/plugins/sample_lid_ptplugin.vcxproj" Id="11d9c119-05bf-39ad-b46b-b57d116f431f">
 			<BuildDependency Project="build/ZERO_CHECK.vcxproj" />
 			<BuildDependency Project="D:/Work/develop/ptlib/build/ptlib.vcxproj" />
 		</Project>

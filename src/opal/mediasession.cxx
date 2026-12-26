@@ -233,7 +233,7 @@ ostream & operator<<(ostream & strm, OpalFaxStatistics::FaxCompression compressi
 
 OpalMediaStatistics::OpalMediaStatistics()
 #if OPAL_FAX
-  : m_fax(*this) // Backward compatibility
+  : P_DISABLE_MSVC_WARNINGS(4355, m_fax(*this)) // Backward compatibility
 #endif
 {
 }
@@ -246,7 +246,7 @@ OpalMediaStatistics::OpalMediaStatistics(const OpalMediaStatistics & other)
   , OpalVideoStatistics(other)
 #if OPAL_FAX
   , OpalFaxStatistics(other)
-  , m_fax(*this) // Backward compatibility
+  , P_DISABLE_MSVC_WARNINGS(4355, m_fax(*this)) // Backward compatibility
 #endif
 { }
 
@@ -1463,6 +1463,7 @@ bool OpalUDPMediaTransport::Open(OpalMediaSession & session,
               */
           m_localHasRestrictedNAT = true;
           // Then do case for full cone support and create NAT sockets
+          [[fallthrough]];
 
         case PNatMethod::RTPSupported :
           PTRACE(4, *this << "attempting natMethod: " << natMethod->GetMethodName() << ' ' << natMethod->GetNatTypeName());
@@ -1881,6 +1882,7 @@ OpalDummySession::OpalDummySession(const Init & init, const OpalTransportAddress
   switch (transports.GetSize()) {
     case 2 :
       m_localTransportAddress[e_Control] = transports[e_Control];
+      [[fallthrough]];
     case 1 :
       m_localTransportAddress[e_Media] = transports[e_Media];
   }
@@ -1912,6 +1914,7 @@ bool OpalDummySession::Open(const PString &, const OpalTransportAddress &)
         default:
           m_localTransportAddress[e_Control] = transports[e_Control];
           PTRACE(4, *this << "dummy opened at local control address " << m_localTransportAddress[e_Control]);
+          [[fallthrough]];
         case 1:
           m_localTransportAddress[e_Media] = transports[e_Media];
           PTRACE(4, *this << "dummy opened at local media address " << m_localTransportAddress[e_Media]);

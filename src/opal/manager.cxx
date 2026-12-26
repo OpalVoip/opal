@@ -57,7 +57,9 @@
 #include <ptclib/mime.h>
 #include <ptclib/pssl.h>
 
+P_PUSH_MSVC_WARNINGS(4464) // relative include path contains '..'
 #include "../../version.h"
+P_POP_MSVC_WARNINGS()
 #include <revision.h>
 
 
@@ -234,6 +236,7 @@ void OpalProductInfo::operator=(const OpalProductInfo & other)
         break;
       case 3:
         t35Extension = (BYTE)fields[2].AsUnsigned();
+        [[fallthrough]];
       case 2 :
         manufacturerCode = (WORD)fields[1].AsUnsigned();
         t35CountryCode = (BYTE)fields[0].AsUnsigned();
@@ -969,7 +972,7 @@ PBoolean OpalManager::OnIncomingConnection(OpalConnection & connection, unsigned
           }
           if (it == formats.end()) {
             mergedOptions.SetAt(OPAL_OPT_AUTO_START, autoStart);
-            return imEP->MakeConnection(call, OpalIMEndPoint::Prefix() + ":*", NULL, options, &mergedOptions);
+            return imEP->MakeConnection(call, OpalIMEndPoint::Prefix() + ":*", nullptr, options, &mergedOptions) != nullptr;
           }
         }
       }

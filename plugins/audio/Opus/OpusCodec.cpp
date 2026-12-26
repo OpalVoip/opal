@@ -596,20 +596,20 @@ class OpusPluginDecoder : public OpusPluginCodec
              double output, will maintain the one packet delay */
           return DecodeFrames(fromPtr, fromLen, toPtr, toLen, samples, SingleFrame);
 
+        case TooManyLostPackets:
+          if (fromLen == 0) {
+            /* Lost too many in a row, can't trust PLC, output silence, we are still
+               without out one packet delay. */
+            return DecodeFrames(NULL, 0, toPtr, toLen, samples, OneSilentFrame);
+          }
+          break;
+
         default : // first & second lost packets
           if (fromLen == 0) {
             /* Lost two or three in a row, output one packet of possible PLC, we are still
                without out one packet delay. */
             m_decodeState = m_decodeState == FirstLostPacket ? SecondLostPacket : TooManyLostPackets;
             return DecodeFrames(NULL, 0, toPtr, toLen, samples, SingleFrame);
-          }
-          break;
-
-        case TooManyLostPackets :
-          if (fromLen == 0) {
-            /* Lost too many in a row, can't trust PLC, output silence, we are still
-               without out one packet delay. */
-            return DecodeFrames(NULL, 0, toPtr, toLen, samples, OneSilentFrame);
           }
       }
 

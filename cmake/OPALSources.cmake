@@ -285,3 +285,10 @@ if(OPAL_BFCP)
     set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_OPTIONS -w)
   endif()
 endif()
+
+# Sun's reference G.711 code, so do not report its warnings.
+if(MSVC)
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/codec/g711.c" PROPERTIES COMPILE_OPTIONS /W0)
+else()
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/codec/g711.c" PROPERTIES COMPILE_OPTIONS -w)
+endif()

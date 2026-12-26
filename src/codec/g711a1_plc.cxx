@@ -262,7 +262,7 @@ int OpalG711_PLC::dofe_partly(short *out, int c, int size)
 
     channel[c].conceal_count = 0;
     channel[c].mode = LOSS_PERIOD1;
-    // fall thru
+    [[fallthrough]];
 
   case LOSS_PERIOD1:
     /* get synthesized speech */
@@ -295,10 +295,9 @@ int OpalG711_PLC::dofe_partly(short *out, int c, int size)
     overlapadds(tmp_buf.data(), conceal_overlapbuf.data(), conceal_overlapbuf.data(), c, channel[c].pitch_overlap);
     scalespeech(conceal_overlapbuf.data(), c, channel[c].pitch_overlap);
     channel[c].mode = LOSS_PERIOD2overlap;
-
-    // fall thru
-                          }
-                          // still overlapping period at the beginning?
+    // still overlapping period at the beginning?
+    [[fallthrough]];
+  }
   case LOSS_PERIOD2overlap:
     if(channel[c].conceal_count + size >= ms2samples(CONCEAL_PERIOD1)+channel[c].pitch_overlap) {
       size = ms2samples(CONCEAL_PERIOD1)+channel[c].pitch_overlap-channel[c].conceal_count;
@@ -398,39 +397,40 @@ void OpalG711_PLC::addtohistory(short *s, int size)
   for (int c=0; c < channels; c++) {
     switch(channel[c].mode) {
       case NOLOSS:
-	break;
+        break;
       case LOSS_PERIOD1:
       case LOSS_PERIOD2:
       case LOSS_PERIOD2start:
       case LOSS_PERIOD2overlap:
       case LOSS_PERIOD3:
-	channel[c].mode = TRANSITION;
-	/** I.2.7   First good frame after an erasure.
-	  At the first good frame after an erasure, a smooth transition is needed between the synthesized
-	  erasure speech and the real signal. To do this, the synthesized speech from the channel[c].pitch buffer is
-	  continued beyond the end of the erasure, and then mixed with the real signal using an OLA. The
-	  length of the OLA depends on both the channel[c].pitch period and the length of the erasure. For short, 10 ms
-	  erasures, a 1/4 wavelength window is used. For longer erasures the window is increased by 4 ms per
-	  10 ms of erasure, up to a maximum of the frame size, 10 ms.
-	  */
-	channel[c].transition_len = channel[c].pitch_overlap;
-	if(channel[c].conceal_count > ms2samples(TRANSITION_START))
-	  channel[c].transition_len += int(round((channel[c].conceal_count - ms2samples(TRANSITION_START))*TRANSITION_RATIO));
-	if(channel[c].transition_len > ms2samples(TRANSITION_MAX))
-	  channel[c].transition_len = ms2samples(TRANSITION_MAX);
-	getfespeech(transition_buf.data(), c, channel[c].transition_len);
-	scalespeech(transition_buf.data(), c, channel[c].transition_len,false);
-	channel[c].transition_count=0;
+        channel[c].mode = TRANSITION;
+        /** I.2.7   First good frame after an erasure.
+          At the first good frame after an erasure, a smooth transition is needed between the synthesized
+          erasure speech and the real signal. To do this, the synthesized speech from the channel[c].pitch buffer is
+          continued beyond the end of the erasure, and then mixed with the real signal using an OLA. The
+          length of the OLA depends on both the channel[c].pitch period and the length of the erasure. For short, 10 ms
+          erasures, a 1/4 wavelength window is used. For longer erasures the window is increased by 4 ms per
+          10 ms of erasure, up to a maximum of the frame size, 10 ms.
+          */
+        channel[c].transition_len = channel[c].pitch_overlap;
+        if(channel[c].conceal_count > ms2samples(TRANSITION_START))
+          channel[c].transition_len += int(round((channel[c].conceal_count - ms2samples(TRANSITION_START))*TRANSITION_RATIO));
+        if(channel[c].transition_len > ms2samples(TRANSITION_MAX))
+          channel[c].transition_len = ms2samples(TRANSITION_MAX);
+        getfespeech(transition_buf.data(), c, channel[c].transition_len);
+        scalespeech(transition_buf.data(), c, channel[c].transition_len,false);
+        channel[c].transition_count=0;
+        [[fallthrough]];
 
-      case TRANSITION:
-	int end = channel[c].transition_count+size;
-	if(end >= channel[c].transition_len) {
-	  end = channel[c].transition_len;
-	  channel[c].mode = NOLOSS;
-	}
-	//    printf("addtohistory: s %d\tlen %d\te %d\tcnt %d\tadel %d\n",channel[c].transition_count,channel[c].transition_len, end, channel[c].conceal_count, getAlgDelay());
-	overlapaddatend(s, transition_buf.data() + channels * channel[c].transition_count, c, channel[c].transition_count, end, channel[c].transition_len);
-	channel[c].transition_count = end;
+    case TRANSITION:
+      int end = channel[c].transition_count+size;
+      if(end >= channel[c].transition_len) {
+        end = channel[c].transition_len;
+        channel[c].mode = NOLOSS;
+      }
+      //    printf("addtohistory: s %d\tlen %d\te %d\tcnt %d\tadel %d\n",channel[c].transition_count,channel[c].transition_len, end, channel[c].conceal_count, getAlgDelay());
+      overlapaddatend(s, transition_buf.data() + channels * channel[c].transition_count, c, channel[c].transition_count, end, channel[c].transition_len);
+      channel[c].transition_count = end;
     }
   }
   hist_savespeech(s, size);

@@ -121,7 +121,7 @@ if(MSVC)
   # Maximum warning level. Drop CMake's default /W3 so /Wall does not clash (D9025).
   string(REGEX REPLACE "/W[0-4]" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
   string(REGEX REPLACE "/W[0-4]" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-  add_compile_options(/W4)
+  add_compile_options(/Wall)
 endif()
 # cmake --build --parallel N is msbuild /m:N. That switch schedules projects,
 # and the library is one vcxproj, so its sources would still compile one at a

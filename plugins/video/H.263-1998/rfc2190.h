@@ -80,7 +80,7 @@ class RFC2190Depacketizer : public RFC2190EncodedFrame
   public:
     RFC2190Depacketizer();
 
-    virtual void Reset();
+    virtual bool Reset(size_t len = 0) override;
     virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override;
     virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags) override;
 

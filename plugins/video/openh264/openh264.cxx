@@ -370,7 +370,7 @@ class H264_Encoder : public H264_EncoderBase
       param.iMinQp = 12; // Get warnings that this has to be between 12 an 42
       param.iMaxQp = 11 + m_tsto;  // m_tsto is 1 to 31
       param.iRCMode = RC_BITRATE_MODE;
-      param.fMaxFrameRate = (float)PLUGINCODEC_VIDEO_CLOCK/m_frameTime;
+      param.fMaxFrameRate = (float)(PLUGINCODEC_VIDEO_CLOCK/(double)m_frameTime);
       param.uiIntraPeriod = m_keyFramePeriod;
       param.bPrefixNalAddingCtrl = false;
 
@@ -502,6 +502,7 @@ class H264_Encoder : public H264_EncoderBase
           case videoFrameTypeIDR :
           case videoFrameTypeI :
             flags |= PluginCodec_ReturnCoderIFrame;
+            [[fallthrough]];
           case videoFrameTypeP :
           case videoFrameTypeIPMixed :
             uint32_t numberOfNALUs = 0;

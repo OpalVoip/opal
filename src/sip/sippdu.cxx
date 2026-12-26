@@ -704,6 +704,7 @@ void SIPURL::Sanitise(UsageContext context)
     case RegisterURI:
       m_username.MakeEmpty();
       m_password.MakeEmpty();
+      [[fallthrough]];
 
     default:
       break;
@@ -1507,6 +1508,7 @@ bool SIPMIMEInfo::SetFeatureMode(FeatureMode mode, const PString & feature)
     case e_featureRequired:
       AddRequire(feature);
       // Then add supported as well
+      [[fallthrough]];
 
     case e_featureSupported:
       AddSupported(feature);

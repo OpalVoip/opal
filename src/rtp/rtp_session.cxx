@@ -121,7 +121,7 @@ OpalRTPSession::OpalRTPSession(const Init & init)
   , m_ulpFecPayloadType(RTP_DataFrame::IllegalPayloadType)
   , m_ulpFecSendLevel(2)
 #endif
-  , m_dummySyncSource(*this, 0, e_Receiver, "-")
+  , P_DISABLE_MSVC_WARNINGS(4355, m_dummySyncSource(*this, 0, e_Receiver, "-"))
   , m_rtcpPacketsSent(0)
   , m_rtcpPacketsReceived(0)
   , m_roundTripTime(-1)
@@ -143,7 +143,7 @@ OpalRTPSession::OpalRTPSession(const OpalRTPSession & other)
   : OpalMediaSession(Init(other.m_connection, 0, OpalMediaType(), false))
   , m_endpoint(other.m_endpoint)
   , m_manager(other.m_manager)
-  , m_dummySyncSource(*this, 0, e_Receiver, NULL)
+  , P_DISABLE_MSVC_WARNINGS(4355, m_dummySyncSource(*this, 0, e_Receiver, NULL))
 {
 }
 
@@ -2572,7 +2572,7 @@ void OpalRTPSession::GetStatistics(OpalMediaStatistics & statistics, Direction d
 
   Statistics accumulated = m_statsFromClosedSSRCs;
 
-  OpalMediaSession::GetStatistics(statistics, dir);
+  OpalMediaSession::GetStatistics(statistics, dir == e_Receiver);
 
   statistics.m_payloadType       = -1;
   statistics.m_controlPacketsIn  = m_rtcpPacketsReceived;

@@ -327,7 +327,7 @@ H460_FeatureParameter::H460_FeatureParameter(const H225_EnumeratedParameter & pa
 
 H460_FeatureParameter & H460_FeatureParameter::operator=(const PASN_OctetString & value) 
 {
-  SetContent(*value);
+  SetContent(*value != 0);
   return *this; 
 }
 

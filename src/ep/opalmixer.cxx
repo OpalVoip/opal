@@ -734,7 +734,7 @@ bool OpalVideoMixer::GetMixPosition(const PString & key, bool firstStream, MixPo
 
         case 2:
           pos.y = m_height / 4;
-          // Fall into next case
+          [[fallthrough]];
 
         case 3:
         case 4:
@@ -1316,7 +1316,7 @@ OpalMixerNode::OpalMixerNode(OpalMixerNodeManager & manager,
   : m_manager(manager)
   , m_shuttingDown(false)
   , m_info(info.Clone())
-  , m_audioMixer(manager.CreateAudioMixer(*this))
+  , P_DISABLE_MSVC_WARNINGS(4355, m_audioMixer(manager.CreateAudioMixer(*this)))
 {
   PTRACE_CONTEXT_ID_NEW();
 

@@ -1448,7 +1448,7 @@ void SIPConnection::OnTransactionFailed(SIPTransaction & transaction)
 
     case SIP_PDU::Method_REFER :
       m_referOfRemoteState = eNoRemoteRefer;
-      // Do next case
+      [[fallthrough]];
 
     default :
       return;
@@ -3216,7 +3216,7 @@ void SIPConnection::OnReceivedOK(SIPTransaction & transaction, SIP_PDU & respons
         m_referOfRemoteState = eNoRemoteRefer;
       }
       m_referFailSafeTimer = PTimeInterval(0, m_stringOptions.GetVar(OPAL_OPT_MAX_REFER_TIME, 180));
-      // Do next case
+      [[fallthrough]];
 
     default :
       return;
@@ -3557,7 +3557,7 @@ void SIPConnection::OnUserInputInlineRFC2833(OpalRFC2833Info & info, OpalRFC2833
 
     case UserInputMethodUnknown :
       m_receivedUserInputMethod = ReceivedRFC2833;
-      // Do default case
+      [[fallthrough]];
 
     default:
       OpalRTPConnection::OnUserInputInlineRFC2833(info, state);
@@ -3579,7 +3579,7 @@ void SIPConnection::OnReceivedINFO(SIP_PDU & request)
 
       case UserInputMethodUnknown :
         m_receivedUserInputMethod = ReceivedINFO;
-        // Do default case
+        [[fallthrough]];
 
       default:
         PStringArray lines = request.GetEntityBody().Lines();
@@ -3619,7 +3619,7 @@ void SIPConnection::OnReceivedINFO(SIP_PDU & request)
 
       case UserInputMethodUnknown :
         m_receivedUserInputMethod = ReceivedINFO;
-        // Do default case
+        [[fallthrough]];
 
       default:
         PString tones = request.GetEntityBody().Trim();

@@ -219,6 +219,7 @@ struct OpalKeyFrameDetectorH264 : OpalVideoFormat::FrameDetector
           rtp += 2; // Skip the DON
           size -= 2;
           // Do STAP-A case
+          [[fallthrough]];
 
         case 24 : // STAP-A
           while (size > 2) {

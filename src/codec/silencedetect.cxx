@@ -304,7 +304,7 @@ public:
 OpalSilenceDetector::OpalSilenceDetector(const Params & params)
   : m_receiveHandler(PCREATE_NOTIFIER(ReceivedPacket))
   , m_params(params)
-  , m_data(new MyData(*this))
+  , P_DISABLE_MSVC_WARNINGS(4355, m_data(new MyData(*this)))
 {
   m_data->ChangedParameters();
 
@@ -376,18 +376,25 @@ void OpalSilenceDetector::Params::FromString(const PString & str)
     default :
     case 7 :
       m_longTermPeriod = params[4].AsUnsigned();
+      break;
     case 6 :
       m_shortTermPeriod = params[4].AsUnsigned();
+      break;
     case 5 :
       m_adaptivePeriod = params[4].AsUnsigned();
+      break;
     case 4 :
       m_silenceDeadband = params[3].AsUnsigned();
+      break;
     case 3 :
       m_signalDeadband = params[2].AsUnsigned();
+      break;
     case 2 :
       m_threshold = params[1].AsInteger();
+      break;
     case 1 :
       m_mode = params[0].As<OpalSilenceDetector::Modes>(m_mode);
+      break;
     case 0 :
       break;
   }
@@ -419,6 +426,8 @@ void OpalSilenceDetector::ReceivedPacket(RTP_DataFrame & frame, P_INT_PTR)
 
     case VoiceActivated :
       frame.SetMarker(true); // If we just have moved to sending a talk burst, set the RTP marker
+      [[fallthrough]];
+
     default :
       break;
   }

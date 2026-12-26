@@ -41,8 +41,16 @@
 #endif
 
 #if defined (_MSC_VER)
-  #define _CRT_NONSTDC_NO_DEPRECATE 1
-  #define _CRT_SECURE_NO_WARNINGS 1
+  #pragma warning(disable:4061)  // enumerator 'enum' in switch of enum 'value' is not explicitly handled by a case label
+  #pragma warning(disable:4365)  // 'argument' : conversion from 'unsigned int' to 'int', signed/unsigned mismatch
+  #pragma warning(disable:4514)  // 'fn' : unreferenced inline function has been removed
+  #pragma warning(disable:4626)  // 'var' : assignment operator was implicitly defined as deleted
+  #pragma warning(disable:4668)  // 'var' is not defined as a preprocessor macro, replacing with '0' for '#if/#elif'
+  #pragma warning(disable:4820)  // 'var' : 'x' bytes padding added after data member 'var'
+  #pragma warning(disable:4865)  // the underlying type of 'num', 'int', will change when '/Zc:enumTypes' is specified on the command line
+  #pragma warning(disable:5027)  // 'var' : move assignment operator was implicitly defined as deleted
+  #pragma warning(disable:5039)  // 'fn' : pointer or reference to potentially throwing function passed to 'extern "C"' function under -EHc.Undefined behavior may occur if this function throws an exception.
+  #pragma warning(disable:5045)  // 'var' : 'x' bytes padding added after data member 'var'
 
   #include "stdint.h"
 

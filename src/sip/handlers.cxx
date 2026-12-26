@@ -131,6 +131,7 @@ bool SIPHandler::ShutDown()
       case Subscribed :
       case Unavailable :
         SendRequest(Unsubscribing);
+        [[fallthrough]];
       case Unsubscribing :
         return m_transactions.IsEmpty();
 
@@ -1059,7 +1060,7 @@ void SIPSubscribeHandler::SendStatus(SIP_PDU::StatusCodes code, State state)
         status.m_reSubscribing = false;
         GetEndPoint().OnSubscriptionStatus(status);
       }
-      // Do next state
+      [[fallthrough]];
 
     case Refreshing :
       status.m_wasSubscribing = true;
@@ -2203,7 +2204,7 @@ static void SetNoteFromElement(PXMLElement * element, PString & notes)
 }
 
 
-PXML::ValidationInfo const * const SIPPresenceInfo::GetValidation()
+PXML::ValidationInfo const * SIPPresenceInfo::GetValidation()
 {
   static PXML::ValidationInfo const StatusValidation[] = {
     { PXML::RequiredElement,            "basic" },

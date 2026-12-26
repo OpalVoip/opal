@@ -328,55 +328,55 @@ BYTE * RTP_DataFrame::GetHeaderExtension(HeaderExtensionType type, unsigned idTo
       return ptr + 2;
 
     case RFC5285_OneByte :
-      if (idPresent != 0xbede)
-        return NULL;
+      if (idPresent == 0xbede) {
+        for (;;) {
+          idPresent = *ptr >> 4;
+          length = (*ptr & 0xf)+1;
+          if (idPresent == idToFind)
+            return ptr+1;
 
-      for (;;) {
-        idPresent = *ptr >> 4;
-        length = (*ptr & 0xf)+1;
-        if (idPresent == idToFind)
-          return ptr+1;
-
-        switch (idPresent) {
-          case 0 :
+          switch (idPresent) {
+            case 0:
+              break;
+            case 15:
+              return NULL;
+            default:
+              ++length;
+          }
+          if (extensionSize <= length)
             break;
-          case 15 :
-            return NULL;
-          default :
-            ++length;
-        }
-        if (extensionSize <= length)
-          return NULL;
 
-        extensionSize -= length;
-        ptr += length;
+          extensionSize -= length;
+          ptr += length;
+        }
       }
+      break;
 
     case RFC5285_TwoByte :
-      if ((idPresent&0xfff0) != 0x1000)
-        return NULL;
+      if ((idPresent&0xfff0) == 0x1000) {
+        for (;;) {
+          idPresent = *ptr++;
+          --extensionSize;
 
-      for (;;) {
-        idPresent = *ptr++;
-        --extensionSize;
+          if (idPresent == 0) {
+            if (extensionSize > 0)
+              continue;
+            break;
+          }
 
-        if (idPresent == 0) {
-          if (extensionSize > 0)
-            continue;
-          return NULL;
+          length = *ptr++;
+          --extensionSize;
+
+          if (idPresent == idToFind)
+            return ptr;
+
+          if (extensionSize <= length)
+            break;
+          extensionSize -= length;
+          ptr += length;
         }
-
-        length = *ptr++;
-        --extensionSize;
-
-        if (idPresent == idToFind)
-          return ptr;
-
-        if (extensionSize <= length)
-          return NULL;
-        extensionSize -= length;
-        ptr += length;
       }
+      break;
 
     default :
       break;

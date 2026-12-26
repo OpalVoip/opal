@@ -118,7 +118,7 @@ class FFMPEGCodec
 
   public:
     FFMPEGCodec(const char * prefix, OpalPluginFrame * fullFrame);
-    ~FFMPEGCodec();
+    virtual ~FFMPEGCodec();
 
     void LogAllCodecs(bool encoder, const AVMediaType type = AVMEDIA_TYPE_VIDEO);
 

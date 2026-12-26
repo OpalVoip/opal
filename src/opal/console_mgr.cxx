@@ -3146,6 +3146,7 @@ static int GetPortRange(PCLI::Arguments & args, unsigned & basePort, unsigned & 
       return 0;
     case 2 :
       maxPort = args[1].AsUnsigned();
+      [[fallthrough]];
     case 1 :
       basePort = args[0].AsUnsigned();
       if (maxPort < basePort)
@@ -3165,6 +3166,7 @@ void OpalManagerCLI::CmdIpTcpPorts(PCLI::Arguments & args, P_INT_PTR)
   switch (GetPortRange(args, basePort, maxPort)) {
     case 1 :
       SetTCPPorts(basePort, maxPort);
+      [[fallthrough]];
     case 0 :
       args.GetContext() << "TCP ports: " << GetTCPPortRange();
   }
@@ -3177,6 +3179,7 @@ void OpalManagerCLI::CmdIpUdpPorts(PCLI::Arguments & args, P_INT_PTR)
   switch (GetPortRange(args, basePort, maxPort)) {
     case 1 :
       SetUDPPorts(basePort, maxPort);
+      [[fallthrough]];
     case 0 :
       args.GetContext() << "UDP ports: " << GetUDPPortRange();
   }
@@ -3189,6 +3192,7 @@ void OpalManagerCLI::CmdIpRtpPorts(PCLI::Arguments & args, P_INT_PTR)
   switch (GetPortRange(args, basePort, maxPort)) {
     case 1 :
       SetRtpIpPorts(basePort, maxPort);
+      [[fallthrough]];
     case 0 :
       args.GetContext() << "UDP ports: " << GetRtpIpPortRange();
   }
@@ -3230,6 +3234,7 @@ void OpalManagerCLI::CmdIpQoS(PCLI::Arguments & args, P_INT_PTR)
       if (OpalMediaType(args[0]).GetDefinition() == NULL)
         break;
       SetMediaQoS(args[0], args[1]);
+      [[fallthrough]];
     case 1 :
       if (OpalMediaType(args[0]).GetDefinition() != NULL)
         break;
