@@ -352,7 +352,7 @@ public:
     * @param p_FsmEvent \ref  BFCP_fsm::st_BFCP_fsm_event formations struct of events
     * @return  true success , false failed
     */
-  virtual bool OnBfcpServerEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent);
+  virtual bool OnBfcpServerEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent) override;
 
 #if PTRACING
   virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args) override
@@ -526,7 +526,7 @@ public:
 
   LibParticipantWrapper(BFCPSession & session, BFCPCallback * callback);
 
-  virtual bool OnBfcpParticipantEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent);
+  virtual bool OnBfcpParticipantEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent) override;
 
   bool connected();
   bool disconnected();
