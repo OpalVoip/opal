@@ -73,8 +73,8 @@ public:
   virtual void SetMaxPayloadSize(size_t size) override;
   virtual bool Reset(size_t len = 0) override;
 
-  virtual bool GetPacket(PluginCodec_RTP & frame, unsigned int & flags);
-  virtual bool AddPacket(const PluginCodec_RTP & frame, unsigned int & flags);
+  virtual bool GetPacket(PluginCodec_RTP & frame, unsigned int & flags) override;
+  virtual bool AddPacket(const PluginCodec_RTP & frame, unsigned int & flags) override;
 
   virtual bool IsIntraFrame() const override;
 

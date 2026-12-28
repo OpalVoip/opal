@@ -428,7 +428,7 @@ class InCallPanel : public CallPanelBase, PAsyncNotifierTarget
 {
   public:
     InCallPanel(MyManager & manager, const PSafePtr<OpalCall> & call, wxWindow * parent);
-    virtual bool Show(bool show = true);
+    virtual bool Show(bool show = true) override;
 
     void OnStreamsChanged();
     void OnHoldChanged(bool onHold);
@@ -1419,7 +1419,7 @@ class MyManager : public wxFrame, public OpalManager, public PAsyncNotifierTarge
     virtual bool ApplySSLCredentials(
       PSSLContext & context,    ///< Context on which to set certificates
       bool create               ///< Create self signed cert/key if required
-    ) const;
+    ) const override;
 
     PDECLARE_SSLPasswordNotifier(MyManager, OnSSLPassword);
     void OnEvtGetSSLPassword(wxCommandEvent & /*event*/);
