@@ -171,6 +171,40 @@ OpenPhone is part of the sample build when wxWidgets supplies both
 wx-config and wxrc. Homebrew's wxWidgets package provides both.
 
 
+Creating a new application
+--------------------------
+
+cmake/OPALNewApp.cmake writes a CMakeLists.txt for a program that uses
+PTLib and OPAL. Run it from the application directory, which is where
+the file is written. CMake is the only requirement. The script does not
+prompt. The project name is that directory's name. With no source list,
+the .c, .cxx, .cpp, and header files beside the new CMakeLists.txt are
+used. OPAL_NEW_APP_SOURCES names subdirectories to search recursively,
+separated by semicolons, such as App or src;include. OPAL is the tree
+that contains the script, and PTLib is the sibling ptlib directory when
+that checkout exists.
+
+  cmake -P /path/to/opal/cmake/OPALNewApp.cmake
+
+  cmake -DOPAL_NEW_APP_SOURCES=App \
+    -P /path/to/opal/cmake/OPALNewApp.cmake
+
+The generated file accepts a source tree, a build directory, or an
+install prefix for each library. Build PTLib and OPAL first, then from
+the new program's directory:
+
+  cmake -S . -B build
+  cmake --build build
+
+An existing CMakeLists.txt is left unchanged. Replace it by passing
+-DOPAL_NEW_APP_FORCE=ON before -P. Other overrides, also before -P:
+
+  cmake -DOPAL_NEW_APP_NAME=<project> \
+    -DOPAL_NEW_APP_SOURCES=<dir>[;<dir>...] \
+    -DOPAL_NEW_APP_PTLIB=<ptlib-checkout-or-prefix> \
+    -P /path/to/opal/cmake/OPALNewApp.cmake
+
+
 pkg-config
 ----------
 
@@ -348,7 +382,12 @@ Windows
 
 Use Visual Studio 2022 or later, with the C++ desktop workload, and CMake.
 Build PTLib with the same generator, then from this directory run
-configure_vs.bat. It writes build\OPAL.sln plus the vcxproj files. With no
+configure_vs.bat. It writes build\OPAL.sln plus the vcxproj files.
+Visual Studio 2026 writes build\OPAL.slnx instead of build\OPAL.sln.
+When the PTLib directory is a Visual Studio build, its projects are added
+to this solution under the PTLib folder. Configure PTLib with the same
+generator first. Pass -DOPAL_INCLUDE_PTLIB_PROJECTS=OFF to leave them out.
+With no
 argument it uses ..\ptlib\build when that directory contains
 PTLibConfig.cmake. Pass a PTLib build directory or install prefix
 otherwise:
@@ -358,11 +397,24 @@ otherwise:
 
 If VCPKG_ROOT is set, the script passes that vcpkg toolchain to CMake.
 Otherwise CMake looks for a checkout itself. See the vcpkg section.
-The same configure for Visual Studio 2022 from a command prompt:
+Visual Studio 2022 is configured with vs_2022.bat. Build PTLib with
+ptlib\vs_2022.bat first. With no argument, OPAL uses ..\ptlib\build_2022
+when that directory contains PTLibConfig.cmake. The script writes
+build_2022\OPAL.sln and uses a current vcpkg, cloning one into
+C:\src\vcpkg when VCPKG_ROOT is unset or too old to build the ports.
 
-  cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DOPAL_PTLIB_DIR=<ptlib>
-  cmake --build build --config Release
-  cmake --install build --config Release --prefix C:\opal
+  vs_2022.bat
+  vs_2022.bat C:\ptlib\build_2022
+  cmake --build build_2022 --config Release
+
+Visual Studio 2026 is configured with vs_2026.bat. Build PTLib with
+ptlib\vs_2026.bat first. With no argument, OPAL uses ..\ptlib\build_2026.
+The script writes build_2026\OPAL.slnx.
+
+  vs_2026.bat
+  vs_2026.bat C:\ptlib\build_2026
+  cmake --build build_2026 --config Release
+  cmake --install build_2022 --config Release --prefix C:\opal
 
 "cmake --help" lists the generator name for a newer Visual Studio.
 Multi-config builds pass --config Release or --config Debug on both the
