@@ -1716,6 +1716,8 @@ extern const OpalAudioFormat & GetOpalOpus24();
 extern const OpalAudioFormat & GetOpalOpus24S();
 extern const OpalAudioFormat & GetOpalOpus48();
 extern const OpalAudioFormat & GetOpalOpus48S();
+extern const OpalAudioFormat & GetOpalAAC48S();
+extern const OpalAudioFormat & GetOpalAAC48S_Flash();
 
 #if OPAL_VIDEO
 extern const OpalVideoFormat & GetOpalH261();
@@ -1800,6 +1802,8 @@ extern const OpalMediaFormat & GetOpalT38_RTP();
 #define OpalOpus24S        GetOpalOpus24S()
 #define OpalOpus48         GetOpalOpus48()
 #define OpalOpus48S        GetOpalOpus48S()
+#define OpalAAC48S         GetOpalAAC48S()
+#define OpalAAC48S_Flash   GetOpalAAC48S_Flash()
 
 #define OpalRFC2833        GetOpalRFC2833()
 #define OpalCiscoNSE       GetOpalCiscoNSE()

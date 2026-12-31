@@ -1217,6 +1217,8 @@ bool OpalMediaFormat::RegisterKnownMediaFormats(const PString & name)
     KNOWN2(OPUS24S, Opus24S),
     KNOWN2(OPUS48,  Opus48),
     KNOWN2(OPUS48S, Opus48S),
+    KNOWN2(AAC48S,  AAC48S),
+    KNOWN2(AAC48S_Flash, AAC48S_Flash),
 #if OPAL_VIDEO
 #if OPAL_OBSOLETE_CODECS
     KNOWN(H261),

@@ -48,5 +48,53 @@
 #define AAC_ASC_BYTE0         0x11
 #define AAC_ASC_BYTE1         0x90
 
+// RTP payload format, RFC 6416 MP4A-LATM, rtpmap "MP4A-LATM/48000/2".
+// The configuration is carried out of band (cpresent=0), so every RTP
+// payload is one or more AudioMuxElement(0), each being PayloadLengthInfo
+// (bytes of 255 then a terminating byte < 255) followed by one access unit.
+#define AAC_RTP_ENCODING_NAME "MP4A-LATM"
+#define AAC_PROFILE_LEVEL_ID  41     // AAC Profile, Level 2 (48 kHz, 2 channels)
+#define AAC_OBJECT_TYPE       2      // AAC-LC
+
+// StreamMuxConfig, hex for the SDP "config" parameter:
+//   audioMuxVersion=0, allStreamsSameTimeFraming=1, numSubFrames=0,
+//   numProgram=0, numLayer=0, AudioSpecificConfig (as above, plus
+//   GASpecificConfig all zero), frameLengthType=0, latmBufferFullness=0xFF,
+//   otherDataPresent=0, crcCheckPresent=0.
+#define AAC_STREAM_MUX_CONFIG "400023203fc0"
+
+// RFC 6416 SDP parameters, the codec only does one configuration, so the
+// parameters that describe the bit stream must match exactly.
+static const char AAC_ProfileLevel_OptionName[]    = "Profile Level";
+static const char AAC_ProfileLevel_FMTPName[]      = "profile-level-id";
+static const char AAC_ProfileLevel_FMTPDefault[]   = "30"; // RFC 6416
+static const char AAC_ObjectType_OptionName[]      = "Object Type";
+static const char AAC_ObjectType_FMTPName[]        = "object";
+static const char AAC_ConfigPresent_OptionName[]   = "Config Present";
+static const char AAC_ConfigPresent_FMTPName[]     = "cpresent";
+static const char AAC_ConfigPresent_FMTPDefault[]  = "1";  // RFC 6416
+static const char AAC_StreamMuxConfig_OptionName[] = "Stream Mux Config";
+static const char AAC_StreamMuxConfig_FMTPName[]   = "config";
+
+// Flash/RTMP payload format, media format OPAL_AAC48S_Flash. A frame of
+// 32 ms holds one or two access units, and an RTMP audio message holds
+// exactly one, so each payload is one or more complete FLV audio tags.
+// These are self delimiting, and the payload may be sent as is in an RTMP
+// Aggregate message (type 22), or split into individual audio messages.
+//   FLV tag: TagType(8)=8, DataSize(24), Timestamp(24), TimestampExtended(8),
+//            StreamID(24)=0, AudioTagBody[DataSize], PreviousTagSize(32)
+//   AudioTagBody: SoundFormat/Rate/Size/Type byte, AACPacketType, data
+// The first tag is the sequence header (AACPacketType 0, data is the
+// AudioSpecificConfig), then each access unit (AACPacketType 1).
+#define AAC_FLV_ENCODING_NAME     "AACF"
+#define AAC_FLV_TAG_TYPE_AUDIO    8
+#define AAC_FLV_TAG_HEADER_SIZE   11
+#define AAC_FLV_TAG_TRAILER_SIZE  4      // PreviousTagSize
+#define AAC_FLV_SOUND_HEADER      0xAF   // AAC, 44 kHz (always for AAC), 16 bit, stereo
+#define AAC_FLV_SEQUENCE_HEADER   0
+#define AAC_FLV_RAW               1
+#define AAC_FLV_BODY_HEADER_SIZE  2      // Sound header and AACPacketType
+#define AAC_FLV_OVERHEAD          (AAC_FLV_TAG_HEADER_SIZE+AAC_FLV_BODY_HEADER_SIZE+AAC_FLV_TAG_TRAILER_SIZE)
+
 
 // End of File ///////////////////////////////////////////////////////////////

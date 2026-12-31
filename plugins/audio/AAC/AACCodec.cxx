@@ -1,9 +1,14 @@
 /*
  * AAC-LC plugin codec for OPAL
  *
- * Uses libavcodec's native "aac" encoder and decoder. Packets are raw AAC
- * access units, not ADTS. The decoder is primed with the fixed
- * AudioSpecificConfig for AAC-LC at 48 kHz stereo.
+ * Uses libavcodec's native "aac" encoder and decoder. Packets use the
+ * RFC 6416 MP4A-LATM RTP payload format with out of band configuration
+ * (cpresent=0): each access unit is preceded by its LATM PayloadLengthInfo.
+ * The decoder is primed with the fixed AudioSpecificConfig for AAC-LC at
+ * 48 kHz stereo, which is what the SDP "config" parameter describes.
+ *
+ * A second media format, AAC-48S-F, carries the same bit stream as complete
+ * FLV audio tags for use over RTMP, see aacmf_inc.cxx for details.
  *
  * Copyright (C) 2026 Vox Lucida Pty Ltd, All Rights Reserved
  *
@@ -50,7 +55,7 @@ class MY_CODEC { };
 PLUGINCODEC_CONTROL_LOG_FUNCTION_DEF
 
 
-static const char AACEncodingName[] = "AAC";
+static const char AACEncodingName[] = AAC_RTP_ENCODING_NAME;
 static const char MyDescription[] = "AAC-LC Audio Codec (libavcodec)";
 
 PLUGINCODEC_LICENSE(
@@ -84,14 +89,82 @@ static std::string AvError(int errnum)
 }
 
 
+// RFC 6416 SDP parameters, see aacmf_inc.cxx
+
+static struct PluginCodec_Option const ProfileLevelId =
+{
+  PluginCodec_IntegerOption,          // Option type
+  AAC_ProfileLevel_OptionName,        // User visible name
+  true,                               // User Read/Only flag
+  PluginCodec_NoMerge,                // Merge mode
+  STRINGIZE(AAC_PROFILE_LEVEL_ID),    // Initial value
+  AAC_ProfileLevel_FMTPName,          // FMTP option name
+  AAC_ProfileLevel_FMTPDefault,       // FMTP default value
+  0,                                  // H.245 generic capability code and bit mask
+  "0",                                // Minimum value
+  "255"                               // Maximum value
+};
+
+static struct PluginCodec_Option const ObjectType =
+{
+  PluginCodec_IntegerOption,          // Option type
+  AAC_ObjectType_OptionName,          // User visible name
+  true,                               // User Read/Only flag
+  PluginCodec_EqualMerge,             // Merge mode
+  STRINGIZE(AAC_OBJECT_TYPE),         // Initial value
+  AAC_ObjectType_FMTPName,            // FMTP option name
+  NULL,                               // FMTP default value
+  0,                                  // H.245 generic capability code and bit mask
+  "0",                                // Minimum value
+  "255"                               // Maximum value
+};
+
+static struct PluginCodec_Option const ConfigPresent =
+{
+  PluginCodec_BoolOption,             // Option type
+  AAC_ConfigPresent_OptionName,       // User visible name
+  true,                               // User Read/Only flag
+  PluginCodec_EqualMerge,             // Merge mode
+  "0",                                // Initial value
+  AAC_ConfigPresent_FMTPName,         // FMTP option name
+  AAC_ConfigPresent_FMTPDefault       // FMTP default value
+};
+
+static struct PluginCodec_Option const StreamMuxConfig =
+{
+  PluginCodec_StringOption,           // Option type
+  AAC_StreamMuxConfig_OptionName,     // User visible name
+  true,                               // User Read/Only flag
+  PluginCodec_EqualMerge,             // Merge mode
+  AAC_STREAM_MUX_CONFIG,              // Initial value
+  AAC_StreamMuxConfig_FMTPName        // FMTP option name
+};
+
+static struct PluginCodec_Option const * const MyOptions[] = {
+  &ProfileLevelId,
+  &ObjectType,
+  &ConfigPresent,
+  &StreamMuxConfig,
+  NULL
+};
+
+static struct PluginCodec_Option const * const MyFlashOptions[] = {
+  NULL
+};
+
+
 class AACPluginMediaFormat : public PluginCodec_AudioFormat<MY_CODEC>
 {
   public:
-    AACPluginMediaFormat()
-      : PluginCodec_AudioFormat<MY_CODEC>(OPAL_AAC48S, AACEncodingName, MyDescription,
+    bool m_flash;
+
+    AACPluginMediaFormat(const char * formatName, const char * encodingName, OptionsTable options, bool flash)
+      : PluginCodec_AudioFormat<MY_CODEC>(formatName, encodingName, MyDescription,
                                            AAC_OPAL_SAMPLES,
                                            AAC_MAX_FRAME_BYTES,
-                                           AAC_SAMPLE_RATE)
+                                           AAC_SAMPLE_RATE,
+                                           options)
+      , m_flash(flash)
     {
       m_rawFormat = OPAL_PCM16S_48KHZ;
       m_recommendedFramesPerPacket = 1;
@@ -102,18 +175,34 @@ class AACPluginMediaFormat : public PluginCodec_AudioFormat<MY_CODEC>
 
     virtual bool IsValidForProtocol(const char * protocol) const
     {
-      // Raw AAC access units are not an RTP payload. SIP and H.323 must
-      // not offer this format. Any other user, including a later RTMP
-      // endpoint, can select it by name.
       if (protocol == NULL || protocol[0] == '\0')
         return true;
-      return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) != 0 &&
-             strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_H323) != 0 &&
-             strcasecmp(protocol, "h.323") != 0;
+
+      // There is no H.245 capability for either format
+      if (strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_H323) == 0 || strcasecmp(protocol, "h.323") == 0)
+        return false;
+
+      // RFC 6416 gives an SDP mapping, FLV tags are not an RTP payload, so
+      // only other users, e.g. an RTMP endpoint, can select it by name.
+      return !m_flash || strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) != 0;
     }
 
-    virtual bool ToNormalised(OptionMap & /*original*/, OptionMap & /*changed*/) const
+    virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
     {
+      if (m_flash)
+        return true;
+
+      // The config is hex, compare case insensitively by normalising to lower case
+      std::string config = original[StreamMuxConfig.m_name];
+      bool adjusted = false;
+      for (std::string::iterator it = config.begin(); it != config.end(); ++it) {
+        if (*it >= 'A' && *it <= 'F') {
+          *it = (char)(*it - 'A' + 'a');
+          adjusted = true;
+        }
+      }
+      if (adjusted)
+        changed[StreamMuxConfig.m_name] = config;
       return true;
     }
 
@@ -123,7 +212,8 @@ class AACPluginMediaFormat : public PluginCodec_AudioFormat<MY_CODEC>
     }
 };
 
-static AACPluginMediaFormat const MyMediaFormat;
+static AACPluginMediaFormat const MyMediaFormat(OPAL_AAC48S, AACEncodingName, MyOptions, false);
+static AACPluginMediaFormat const MyFlashMediaFormat(OPAL_AAC48S_Flash, AAC_FLV_ENCODING_NAME, MyFlashOptions, true);
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -145,6 +235,7 @@ class AACPluginCodec : public PluginCodec<MY_CODEC>
     AVFrame *        m_frame;
     AVPacket *       m_packet;
     int64_t          m_pts;
+    bool             m_flash;
 
   public:
     AACPluginCodec(const PluginCodec_Definition * defn)
@@ -153,6 +244,7 @@ class AACPluginCodec : public PluginCodec<MY_CODEC>
       , m_frame(NULL)
       , m_packet(NULL)
       , m_pts(0)
+      , m_flash(((const AACPluginMediaFormat *)defn->userData)->m_flash)
     {
     }
 
@@ -241,10 +333,12 @@ class AACPluginEncoder : public AACPluginCodec
 {
   protected:
     std::vector<int16_t> m_pending;
+    bool                 m_sentSequenceHeader;
 
   public:
     AACPluginEncoder(const PluginCodec_Definition * defn)
       : AACPluginCodec(defn)
+      , m_sentSequenceHeader(false)
     {
       PTRACE(4, MY_CODEC_LOG, "Encoder created");
     }
@@ -328,15 +422,94 @@ class AACPluginEncoder : public AACPluginCodec
         return false;
       }
 
-      if ((unsigned)m_packet->size > toLen) {
-        PTRACE(1, MY_CODEC_LOG, "Encoded frame of " << m_packet->size << " bytes does not fit in " << toLen);
-        av_packet_unref(m_packet);
+      bool ok = m_flash ? WriteFlv((uint8_t *)toPtr, toLen) : WriteLatm((uint8_t *)toPtr, toLen);
+      av_packet_unref(m_packet);
+      return ok;
+    }
+
+
+    bool WriteLatm(uint8_t * output, unsigned & toLen)
+    {
+      // AudioMuxElement(0): PayloadLengthInfo then PayloadMux, RFC 6416
+      unsigned frameLen = (unsigned)m_packet->size;
+      unsigned headerLen = frameLen / 255 + 1;
+      if (headerLen + frameLen > toLen) {
+        PTRACE(1, MY_CODEC_LOG, "Encoded frame of " << frameLen << " bytes does not fit in " << toLen);
         return false;
       }
 
-      memcpy(toPtr, m_packet->data, m_packet->size);
-      toLen = (unsigned)m_packet->size;
-      av_packet_unref(m_packet);
+      memset(output, 255, headerLen - 1);
+      output[headerLen - 1] = (uint8_t)(frameLen % 255);
+      memcpy(output + headerLen, m_packet->data, frameLen);
+      toLen = headerLen + frameLen;
+      return true;
+    }
+
+
+    bool WriteFlv(uint8_t * output, unsigned & toLen)
+    {
+      // FLV timestamps are milliseconds, encoder priming makes the first ones negative
+      uint32_t timestamp = m_packet->pts > 0 ? (uint32_t)(m_packet->pts * 1000 / AAC_SAMPLE_RATE) : 0;
+      unsigned length = 0;
+
+      if (!m_sentSequenceHeader) {
+        static const uint8_t DefaultConfig[] = { AAC_ASC_BYTE0, AAC_ASC_BYTE1 };
+        const uint8_t * config = DefaultConfig;
+        unsigned configLen = sizeof(DefaultConfig);
+        if (m_context->extradata != NULL && m_context->extradata_size > 0) {
+          config = m_context->extradata;
+          configLen = (unsigned)m_context->extradata_size;
+        }
+        if (!WriteFlvTag(output, toLen, length, timestamp, AAC_FLV_SEQUENCE_HEADER, config, configLen))
+          return false;
+        m_sentSequenceHeader = true;
+      }
+
+      if (!WriteFlvTag(output, toLen, length, timestamp, AAC_FLV_RAW, m_packet->data, (unsigned)m_packet->size))
+        return false;
+
+      toLen = length;
+      return true;
+    }
+
+
+    static bool WriteFlvTag(uint8_t * output,
+                            unsigned maxLen,
+                            unsigned & length,
+                            uint32_t timestamp,
+                            uint8_t packetType,
+                            const uint8_t * data,
+                            unsigned dataLen)
+    {
+      unsigned bodyLen = AAC_FLV_BODY_HEADER_SIZE + dataLen;
+      unsigned tagLen = AAC_FLV_TAG_HEADER_SIZE + bodyLen;
+      if (length + tagLen + AAC_FLV_TAG_TRAILER_SIZE > maxLen) {
+        PTRACE(1, MY_CODEC_LOG, "FLV tag of " << tagLen << " bytes does not fit in " << (maxLen - length));
+        return false;
+      }
+
+      uint8_t * ptr = output + length;
+      *ptr++ = AAC_FLV_TAG_TYPE_AUDIO;
+      *ptr++ = (uint8_t)(bodyLen >> 16);
+      *ptr++ = (uint8_t)(bodyLen >> 8);
+      *ptr++ = (uint8_t) bodyLen;
+      *ptr++ = (uint8_t)(timestamp >> 16);
+      *ptr++ = (uint8_t)(timestamp >> 8);
+      *ptr++ = (uint8_t) timestamp;
+      *ptr++ = (uint8_t)(timestamp >> 24); // TimestampExtended
+      *ptr++ = 0;                          // StreamID, always zero
+      *ptr++ = 0;
+      *ptr++ = 0;
+      *ptr++ = AAC_FLV_SOUND_HEADER;
+      *ptr++ = packetType;
+      memcpy(ptr, data, dataLen);
+      ptr += dataLen;
+      *ptr++ = (uint8_t)(tagLen >> 24);    // PreviousTagSize
+      *ptr++ = (uint8_t)(tagLen >> 16);
+      *ptr++ = (uint8_t)(tagLen >> 8);
+      *ptr++ = (uint8_t) tagLen;
+
+      length += tagLen + AAC_FLV_TAG_TRAILER_SIZE;
       return true;
     }
 };
@@ -364,17 +537,105 @@ class AACPluginDecoder : public AACPluginCodec
                              unsigned & toLen,
                              unsigned & /*flags*/)
     {
-      if (fromLen == 0) {
-        toLen = 0;
+      unsigned outputLen = toLen;
+      toLen = 0;
+      if (fromLen == 0)
+        return true;
+
+      /* A payload may hold several access units, consume one at a time, the
+         caller calls again for the rest. If the framing is broken, all of
+         fromLen is consumed and nothing is output, discarding the payload. */
+      const uint8_t * frame = NULL;
+      unsigned frameLen = 0;
+      if (!(m_flash ? ExtractFlv((const uint8_t *)fromPtr, fromLen, frame, frameLen)
+                    : ExtractLatm((const uint8_t *)fromPtr, fromLen, frame, frameLen)))
+        return true;
+
+      if (frameLen == 0)
+        return true;
+
+      toLen = outputLen;
+      return DecodeFrame(frame, frameLen, toPtr, toLen);
+    }
+
+  protected:
+    static bool ExtractLatm(const uint8_t * payload, unsigned & fromLen, const uint8_t * & frame, unsigned & frameLen)
+    {
+      // AudioMuxElement(0): PayloadLengthInfo followed by the access unit, RFC 6416
+      unsigned headerLen = 0;
+      uint8_t lengthByte;
+      do {
+        if (headerLen >= fromLen) {
+          PTRACE(2, MY_CODEC_LOG, "Truncated LATM PayloadLengthInfo in " << fromLen << " byte payload");
+          return false;
+        }
+        lengthByte = payload[headerLen++];
+        frameLen += lengthByte;
+      } while (lengthByte == 255);
+
+      if (frameLen > fromLen - headerLen) {
+        PTRACE(2, MY_CODEC_LOG, "LATM frame of " << frameLen << " bytes exceeds remaining payload of " << (fromLen - headerLen));
+        return false;
+      }
+
+      frame = payload + headerLen;
+      fromLen = headerLen + frameLen;
+      return true;
+    }
+
+
+    static bool ExtractFlv(const uint8_t * payload, unsigned & fromLen, const uint8_t * & frame, unsigned & frameLen)
+    {
+      // One complete FLV tag, see aacmf_inc.cxx
+      if (fromLen < AAC_FLV_TAG_HEADER_SIZE + AAC_FLV_TAG_TRAILER_SIZE) {
+        PTRACE(2, MY_CODEC_LOG, "Truncated FLV tag in " << fromLen << " byte payload");
+        return false;
+      }
+
+      unsigned bodyLen = (payload[1] << 16) | (payload[2] << 8) | payload[3];
+      unsigned tagLen = AAC_FLV_TAG_HEADER_SIZE + bodyLen + AAC_FLV_TAG_TRAILER_SIZE;
+      if (tagLen > fromLen) {
+        PTRACE(2, MY_CODEC_LOG, "FLV tag of " << tagLen << " bytes exceeds remaining payload of " << fromLen);
+        return false;
+      }
+      fromLen = tagLen;
+
+      const uint8_t * body = payload + AAC_FLV_TAG_HEADER_SIZE;
+      if ((payload[0] & 0x1f) != AAC_FLV_TAG_TYPE_AUDIO || bodyLen < AAC_FLV_BODY_HEADER_SIZE || (body[0] >> 4) != 10) {
+        PTRACE(4, MY_CODEC_LOG, "Ignoring FLV tag type " << (payload[0] & 0x1f) << " of " << bodyLen << " bytes");
         return true;
       }
 
-      int err = av_new_packet(m_packet, fromLen);
+      const uint8_t * data = body + AAC_FLV_BODY_HEADER_SIZE;
+      unsigned dataLen = bodyLen - AAC_FLV_BODY_HEADER_SIZE;
+      switch (body[1]) {
+        case AAC_FLV_SEQUENCE_HEADER :
+          // The decoder is fixed to AAC-LC 48 kHz stereo, the output PCM format depends on it
+          if (dataLen < 2 || data[0] != AAC_ASC_BYTE0 || data[1] != AAC_ASC_BYTE1)
+            PTRACE(2, MY_CODEC_LOG, "Unsupported FLV AudioSpecificConfig, only AAC-LC 48 kHz stereo is decoded");
+          else
+            PTRACE(4, MY_CODEC_LOG, "FLV AAC sequence header received");
+          return true;
+
+        case AAC_FLV_RAW :
+          frame = data;
+          frameLen = dataLen;
+          return true;
+      }
+
+      PTRACE(2, MY_CODEC_LOG, "Unknown FLV AACPacketType " << (unsigned)body[1]);
+      return true;
+    }
+
+
+    bool DecodeFrame(const uint8_t * frame, unsigned frameLen, void * toPtr, unsigned & toLen)
+    {
+      int err = av_new_packet(m_packet, frameLen);
       if (err < 0) {
         PTRACE(1, MY_CODEC_LOG, "Decoder packet allocation failed: " << AvError(err));
         return false;
       }
-      memcpy(m_packet->data, fromPtr, fromLen);
+      memcpy(m_packet->data, frame, frameLen);
       m_packet->pts = m_pts;
       m_pts += AAC_FRAME_SAMPLES;
 
@@ -400,7 +661,7 @@ class AACPluginDecoder : public AACPluginCodec
       return ok;
     }
 
-  protected:
+
     bool WritePcm(void * toPtr, unsigned & toLen)
     {
       if (m_frame->format != AV_SAMPLE_FMT_FLTP || m_frame->ch_layout.nb_channels < 2) {
@@ -433,7 +694,8 @@ class AACPluginDecoder : public AACPluginCodec
 
 static struct PluginCodec_Definition MyCodecDefinition[] =
 {
-  PLUGINCODEC_AUDIO_CODEC_CXX(MyMediaFormat, AACPluginEncoder, AACPluginDecoder)
+  PLUGINCODEC_AUDIO_CODEC_CXX(MyMediaFormat, AACPluginEncoder, AACPluginDecoder),
+  PLUGINCODEC_AUDIO_CODEC_CXX(MyFlashMediaFormat, AACPluginEncoder, AACPluginDecoder)
 };
 
 PLUGIN_CODEC_IMPLEMENT_CXX(MY_CODEC, MyCodecDefinition);

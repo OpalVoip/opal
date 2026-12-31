@@ -34,6 +34,7 @@ set(OPAL_SOURCES
   src/codec/g711.c
   src/codec/gsmamrmf.cxx
   src/codec/opusmf.cxx
+  src/codec/aacmf.cxx
   src/t38/t38mf.cxx
   src/codec/rfc2833.cxx
   src/codec/opalwavfile.cxx

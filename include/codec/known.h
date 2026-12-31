@@ -95,6 +95,7 @@
 #define OPAL_OPUS48         "Opus-48"
 #define OPAL_OPUS48S        "Opus-48S"
 #define OPAL_AAC48S         "AAC-48S"
+#define OPAL_AAC48S_Flash   "AAC-48S-F"
 
 #define OPAL_RGB24          "RGB24"
 #define OPAL_RGB32          "RGB32"
