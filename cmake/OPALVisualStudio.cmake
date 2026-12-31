@@ -20,6 +20,16 @@ function(opal_attach_vs_props dir)
       set_target_properties("${_target}" PROPERTIES
         VS_GLOBAL_IntDir "${CMAKE_BINARY_DIR}/obj/$(Platform)/$(Configuration)/$(ProjectName)/")
     endif()
+    # Programs start under the debugger from their own output directory, so
+    # Windows does not find opal64d.dll or ptlib64d.dll. Put both output
+    # directories on PATH and point PTLib at the plugins built here.
+    if(_type STREQUAL "EXECUTABLE")
+      get_target_property(_dbg_env "${_target}" VS_DEBUGGER_ENVIRONMENT)
+      if(NOT _dbg_env)
+        set_target_properties("${_target}" PROPERTIES VS_DEBUGGER_ENVIRONMENT
+          "PTLIBPLUGINDIR=${CMAKE_BINARY_DIR}/plugins\nPATH=$<TARGET_FILE_DIR:opal>;$<TARGET_FILE_DIR:PTLib::ptlib>;%PATH%")
+      endif()
+    endif()
   endforeach()
   get_property(_subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)
   foreach(_subdir IN LISTS _subdirs)
