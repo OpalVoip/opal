@@ -24,6 +24,12 @@
     {
       "name": "gstreamer",
       "platform": "windows & !uwp"
+    },
+    {
+      "name": "aws-sdk-cpp",
+      "default-features": false,
+      "features": ["polly", "transcribe"],
+      "platform": "windows & !uwp"
     }
   ],
   "default-features": [

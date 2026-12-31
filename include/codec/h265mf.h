@@ -34,9 +34,9 @@ class OpalH265FormatInternal : public OpalVideoFormatInternal
 {
 public:
   OpalH265FormatInternal(const char * name);
-  virtual PObject * Clone() const;
-  virtual bool ToNormalisedOptions();
-  virtual bool ToCustomisedOptions();
+  virtual PObject * Clone() const override;
+  virtual bool ToNormalisedOptions() override;
+  virtual bool ToCustomisedOptions() override;
 };
 
 

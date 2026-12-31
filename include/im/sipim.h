@@ -63,8 +63,8 @@ class OpalSIPIMContext : public OpalIMContext
   public:
     OpalSIPIMContext();
 
-    virtual bool Open(bool byRemote);
-    virtual bool SendCompositionIndication(const CompositionInfo & info);
+    virtual bool Open(bool byRemote) override;
+    virtual bool SendCompositionIndication(const CompositionInfo & info) override;
 
     static void OnMESSAGECompleted(
       SIPEndPoint & endpoint,
@@ -78,10 +78,10 @@ class OpalSIPIMContext : public OpalIMContext
     );
 
   protected:
-    virtual MessageDisposition InternalSendOutsideCall(OpalIM & message);
-    virtual MessageDisposition InternalSendInsideCall(OpalIM & message);
+    virtual MessageDisposition InternalSendOutsideCall(OpalIM & message) override;
+    virtual MessageDisposition InternalSendInsideCall(OpalIM & message) override;
 
-    virtual MessageDisposition OnMessageReceived(const OpalIM & message);
+    virtual MessageDisposition OnMessageReceived(const OpalIM & message) override;
 
     virtual MessageDisposition InternalOnCompositionIndication(const OpalIM & message);
     virtual MessageDisposition InternalOnDisposition(const OpalIM & message);

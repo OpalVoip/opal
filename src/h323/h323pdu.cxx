@@ -220,6 +220,7 @@ void H323SetAliasAddress(const PString & _name, H225_AliasAddress & alias, int t
         (H225_NumberDigits &)party = name.Mid(sizeof(NSPNumberPrefix)-1);
       }
     }
+    [[fallthrough]];
 
     default :
       break;
@@ -2348,6 +2349,7 @@ bool H323SetNonStandard(H225_NonStandardParameter & param, const PString & ident
 
       case 3 :
         nonStandardIdentifier.m_t35Extension.SetValue(fields[2].AsUnsigned());
+        [[fallthrough]];
       case 2 :
         nonStandardIdentifier.m_t35CountryCode.SetValue(fields[0].AsUnsigned());
         nonStandardIdentifier.m_manufacturerCode.SetValue(fields[1].AsUnsigned());

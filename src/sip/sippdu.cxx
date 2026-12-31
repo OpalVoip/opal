@@ -704,6 +704,7 @@ void SIPURL::Sanitise(UsageContext context)
     case RegisterURI:
       m_username.MakeEmpty();
       m_password.MakeEmpty();
+      [[fallthrough]];
 
     default:
       break;
@@ -1507,6 +1508,7 @@ bool SIPMIMEInfo::SetFeatureMode(FeatureMode mode, const PString & feature)
     case e_featureRequired:
       AddRequire(feature);
       // Then add supported as well
+      [[fallthrough]];
 
     case e_featureSupported:
       AddSupported(feature);
@@ -1902,12 +1904,12 @@ public:
 
   virtual Comparison Compare(
     const PObject & other
-  ) const;
+  ) const override;
 
   PBoolean Parse(
     const PString & auth,
     PBoolean proxy
-  );
+  ) override;
 
   PBoolean Authorise(
     SIP_PDU & pdu
@@ -4067,7 +4069,7 @@ public:
     m_dialog = context;
   }
 
-  virtual PString GetAuthID() const
+  virtual PString GetAuthID() const override
   {
     return PString::Empty();
   }

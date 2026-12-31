@@ -20,6 +20,10 @@
 
 #include <cstring>
 
+#ifdef _MSC_VER
+  #pragma warning(disable:4100)
+#endif
+
 
 static void CopyText(char * dest, unsigned size, const char * src)
 {

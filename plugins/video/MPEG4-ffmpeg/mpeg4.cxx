@@ -229,17 +229,17 @@ public:
   }
 
 
-  virtual bool IsValidForProtocol(const char *) const
+  virtual bool IsValidForProtocol(const char *) const override
 	{
 		return true;
 	}
 
-  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const override
   {
     return MyToNormalised(original, changed);
   }
 
-  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
   {
     return MyToCustomised(original, changed);
   }
@@ -264,7 +264,7 @@ class MPEG4_EncodedFrame : public OpalPluginFrame
     }
 
 
-    virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags)
+    virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override
     {
       if (m_packetSizes.empty()) {
         m_fragmentationOffset = 0;
@@ -296,7 +296,7 @@ class MPEG4_EncodedFrame : public OpalPluginFrame
     }
 
 
-    virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags)
+    virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags) override
     {
       if (!Append(rtp.GetPayloadPtr(), rtp.GetPayloadSize()))
         return false;
@@ -308,7 +308,7 @@ class MPEG4_EncodedFrame : public OpalPluginFrame
     }
 
 
-    virtual bool IsIntraFrame() const
+    virtual bool IsIntraFrame() const override
     {
       unsigned i = 0;
       while ((i+4)<= m_length) {
@@ -330,7 +330,7 @@ class MPEG4_EncodedFrame : public OpalPluginFrame
     }
 
 
-    virtual void RTPCallBack(void *, int size, int)
+    virtual void RTPCallBack(void *, int size, int) override
     {
       m_packetSizes.push_back(size);
     }
@@ -355,13 +355,13 @@ class MPEG4_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCodec
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       return InitEncoder(AV_CODEC_ID_MPEG4);
     }
 
 
-    virtual bool SetOption(const char * option, const char * value)
+    virtual bool SetOption(const char * option, const char * value) override
     {
       if (strcasecmp(option, ProfileAndLevel) == 0) {
         unsigned profileLevel = atoi(value);
@@ -379,7 +379,7 @@ class MPEG4_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCodec
     }
 
 
-    virtual bool OnChangedOptions()
+    virtual bool OnChangedOptions() override
     {
       CloseCodec();
 
@@ -399,7 +399,7 @@ class MPEG4_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       PluginCodec_RTP inRTP(fromPtr, fromLen);
       PluginCodec_Video_FrameHeader * header = inRTP.GetVideoHeader();
@@ -463,7 +463,7 @@ class MPEG4_Decoder : public PluginVideoDecoder<MY_CODEC>, public FFMPEGCodec
     }
 
 
-    bool Construct()
+    bool Construct() override
     {
       if (!InitDecoder(AV_CODEC_ID_MPEG4))
         return false;
@@ -478,7 +478,7 @@ class MPEG4_Decoder : public PluginVideoDecoder<MY_CODEC>, public FFMPEGCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       if (!DecodeVideoPacket(PluginCodec_RTP(fromPtr, fromLen), flags))
         return false;

@@ -2095,7 +2095,7 @@ class OpalManager : public PObject, public OpalCertificateInfo
     {
       public:
         CallDict(OpalManager & mgr) : manager(mgr) { }
-        virtual void DeleteObject(PObject * object) const;
+        virtual void DeleteObject(PObject * object) const override;
         OpalManager & manager;
     } m_activeCalls;
 

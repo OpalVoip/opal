@@ -97,7 +97,7 @@ class OpalRTPConsoleEndPoint : public OpalConsoleEndPoint
 protected:
   OpalRTPConsoleEndPoint(OpalManagerConsole & console, OpalRTPEndPoint * endpoint);
 
-  void GetArgumentSpec(ostream & strm) const;
+  void GetArgumentSpec(ostream & strm) const override;
   bool Initialise(PArgList & args, ostream & output, bool verbose);
 
 #if P_CLI
@@ -106,7 +106,7 @@ protected:
   PDECLARE_NOTIFIER(PCLI::Arguments, OpalRTPConsoleEndPoint, CmdBandwidth);
   PDECLARE_NOTIFIER(PCLI::Arguments, OpalRTPConsoleEndPoint, CmdUserInputMode);
   PDECLARE_NOTIFIER(PCLI::Arguments, OpalRTPConsoleEndPoint, CmdStringOption);
-  void AddCommands(PCLI & cli);
+  void AddCommands(PCLI & cli) override;
 #endif //P_CLI
 
   bool SetUIMode(const PCaselessString & str);
@@ -209,12 +209,12 @@ class OpalConsoleLyncEndPoint : public OpalLyncEndPoint, public OpalConsoleEndPo
 public:
   OpalConsoleLyncEndPoint(OpalManagerConsole & manager);
 
-  virtual void GetArgumentSpec(ostream & strm) const;
-  virtual bool Initialise(PArgList & args, bool verbose, const PString & defaultRoute);
+  virtual void GetArgumentSpec(ostream & strm) const override;
+  virtual bool Initialise(PArgList & args, bool verbose, const PString & defaultRoute) override;
 
 #if P_CLI
   PDECLARE_NOTIFIER(PCLI::Arguments, OpalConsoleLyncEndPoint, CmdRegister);
-  virtual void AddCommands(PCLI & cli);
+  virtual void AddCommands(PCLI & cli) override;
 #endif // P_CLI
 };
 #endif // OPAL_LYNC

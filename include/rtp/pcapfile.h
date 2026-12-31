@@ -197,7 +197,7 @@ class OpalPCAPFile : public PFile
         virtual bool Read(
           PChannel & channel,
           PINDEX packetSize = P_MAX_INDEX
-        );
+        ) override;
 
         bool m_otherEndian;
     };

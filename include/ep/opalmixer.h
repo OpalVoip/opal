@@ -250,7 +250,7 @@ class OpalAudioMixer : public OpalBaseMixer
     {
       AudioStream(OpalAudioMixer & mixer);
 
-      virtual void QueuePacket(const RTP_DataFrame & rtp);
+      virtual void QueuePacket(const RTP_DataFrame & rtp) override;
       const short * GetAudioDataPtr();
 
       OpalAudioMixer   & m_mixer;
@@ -372,7 +372,7 @@ protected:
     struct VideoStream : public Stream
     {
       VideoStream(OpalVideoMixer & mixer);
-      virtual void QueuePacket(const RTP_DataFrame & rtp);
+      virtual void QueuePacket(const RTP_DataFrame & rtp) override;
       void InsertVideoFrame(const MixPosition & pos);
 
       OpalVideoMixer & m_mixer;
@@ -474,7 +474,7 @@ struct OpalMixerNodeInfoDefault : public OpalMixerNodeInfo
   OpalMixerNodeInfoDefault(const OpalMixerNodeInfo& other)
     : OpalMixerNodeInfo(other)
   { }
-  virtual OpalMixerNodeInfo * Clone() const { return new OpalMixerNodeInfoDefault(*this); }
+  virtual OpalMixerNodeInfo * Clone() const override { return new OpalMixerNodeInfoDefault(*this); }
 };
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -70,7 +70,7 @@ class OpalG7221FormatInternal : public OpalAudioFormatInternal
     }
 
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalG7221FormatInternal(*this);
     }

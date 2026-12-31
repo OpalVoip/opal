@@ -144,17 +144,17 @@ class SilkPluginMediaFormat : public PluginCodec_AudioFormat<MY_CODEC>
     {
 		}
 
-    virtual bool IsValidForProtocol(const char * protocol) const
+    virtual bool IsValidForProtocol(const char * protocol) const override
 		{
 			return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) == 0;
 		}
 
-		virtual bool ToNormalised(OptionMap & /*original*/, OptionMap & /*changed*/) const
+		virtual bool ToNormalised(OptionMap & /*original*/, OptionMap & /*changed*/) const override
 		{
 			return true;
 		}
 
-    virtual bool ToCustomised(OptionMap & /*original*/, OptionMap & /*changed*/) const
+    virtual bool ToCustomised(OptionMap & /*original*/, OptionMap & /*changed*/) const override
     {
       return true;
     }
@@ -187,7 +187,7 @@ class MyEncoder : public PluginCodec<MY_CODEC>
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       SKP_int32 sizeBytes = 0;
       if (SKP_Silk_SDK_Get_Encoder_Size(&sizeBytes) != 0)
@@ -205,7 +205,7 @@ class MyEncoder : public PluginCodec<MY_CODEC>
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, UseInBandFEC.m_name) == 0)
         return SetOptionBoolean(m_control.useInBandFEC, optionValue);
@@ -239,14 +239,14 @@ class MyEncoder : public PluginCodec<MY_CODEC>
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & /*flags*/) override
     {
       if (fromLen/2 < m_definition->parm.audio.samplesPerFrame) {
         PTRACE(1, "SILK", "Provided samples too small, " << fromLen << " bytes");
         return false;
       }
 
-      SKP_int16 nBytesOut = toLen;
+      SKP_int16 nBytesOut = (SKP_int16)toLen;
       SKP_int error = SKP_Silk_SDK_Encode(m_state, &m_control,
                           (const SKP_int16 *)fromPtr, m_definition->parm.audio.samplesPerFrame,
                           (SKP_uint8 *)toPtr, &nBytesOut);
@@ -272,6 +272,7 @@ class MyDecoder : public PluginCodec<MY_CODEC>
   public:
     MyDecoder(const PluginCodec_Definition * defn)
       : PluginCodec<MY_CODEC>(defn)
+      , m_state(nullptr)
     {
     }
 
@@ -283,7 +284,7 @@ class MyDecoder : public PluginCodec<MY_CODEC>
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       SKP_int32 sizeBytes = 0;
       if (SKP_Silk_SDK_Get_Decoder_Size(&sizeBytes) != 0)
@@ -301,12 +302,12 @@ class MyDecoder : public PluginCodec<MY_CODEC>
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & /*flags*/) override
     {
       SKP_SILK_SDK_DecControlStruct status;
       status.API_sampleRate = m_definition->sampleRate;
 
-      SKP_int16 nSamplesOut = toLen/2;
+      SKP_int16 nSamplesOut = (SKP_int16)(toLen/2);
       SKP_int error = SKP_Silk_SDK_Decode(m_state, &status,
                                           false,
                                           (const SKP_uint8 *)fromPtr, fromLen,

@@ -49,7 +49,7 @@ class MySIPEndPoint : public SIPEndPoint
   public:
     MySIPEndPoint(OpalManager & mgr) : SIPEndPoint(mgr) { }
 
-    virtual void OnRegistrationStatus(const RegistrationStatus & status);
+    virtual void OnRegistrationStatus(const RegistrationStatus & status) override;
     void PerformTest(const PArgList & args);
     void MyRegister(const SIPURL & aor);
     bool HasPending() const;

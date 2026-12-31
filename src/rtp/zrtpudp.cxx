@@ -28,7 +28,7 @@ class OpalLibZRTPConnectionInfo : public OpalZRTPConnectionInfo {
   public:
     OpalLibZRTPConnectionInfo();
 
-    bool Open();
+    bool Open() override;
     virtual OpalMediaSession * CreateMediaSession(OpalConnection & conn, unsigned sessionId);
 
     static PMutex globalMutex;
@@ -40,7 +40,7 @@ class OpalLibZRTPConnectionInfo : public OpalZRTPConnectionInfo {
 
 class OpalLibZRTPStreamInfo : public OpalZRTPStreamInfo {
   public:
-    virtual bool Open();
+    virtual bool Open() override;
 };
 
 

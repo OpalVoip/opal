@@ -57,7 +57,7 @@ class OpalIMEndPoint : public OpalEndPoint
       void * userData = NULL,          ///<  Arbitrary data to pass to connection
       unsigned int options = 0,     ///<  Options bit mask to pass to conneciton
       OpalConnection::StringOptions * stringOptions = NULL ///< Options to pass to connection
-    );
+    ) override;
 
     /**Get the data formats this endpoint is capable of operating.
        This provides a list of media data format names that may be used by an
@@ -68,17 +68,17 @@ class OpalIMEndPoint : public OpalEndPoint
 
        The default behaviour is pure.
       */
-    virtual OpalMediaFormatList GetMediaFormats() const;
+    virtual OpalMediaFormatList GetMediaFormats() const override;
 
     /** Look for old conversations and remove them.
         Generally only used internally.
         This will call notifiers indicating converstaion end.
       */
-    virtual PBoolean GarbageCollection();
+    virtual PBoolean GarbageCollection() override;
 
     /**Shut down all conversations.
       */
-    virtual void ShutDown();
+    virtual void ShutDown() override;
   //@}
 
 

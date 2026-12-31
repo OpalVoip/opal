@@ -65,12 +65,12 @@ class OpaliLBCFormatInternal : public OpalAudioFormatInternal
       FindOption(OpalMediaFormat::FrameTimeOption())->SetMerge(OpalMediaOption::MaxMerge);
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpaliLBCFormatInternal(*this);
     }
 
-    virtual bool ToNormalisedOptions()
+    virtual bool ToNormalisedOptions() override
     {
       int mode = GetOptionInteger(PreferredMode, 20);
       if (mode == 0)
@@ -90,7 +90,7 @@ class OpaliLBCFormatInternal : public OpalAudioFormatInternal
       return SetOptionInteger(PreferredMode, mode) && SetOptionInteger(OpalMediaFormat::FrameTimeOption(), frameTime);
     }
 
-    virtual bool ToCustomisedOptions()
+    virtual bool ToCustomisedOptions() override
     {
       int mode = GetOptionInteger(PreferredMode, 20);
       unsigned frameTime = GetOptionInteger(OpalMediaFormat::FrameTimeOption(), 160);

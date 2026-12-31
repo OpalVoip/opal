@@ -89,6 +89,7 @@ const OpalAudioFormat & GetOpalPCM16(unsigned clockRate, unsigned channels)
   switch (clockRate) {
     default :
       PAssert(clockRate, PInvalidParameter);
+      return GetOpalPCM16();
     case 8000:
       return channels == 2 ? GetOpalPCM16S()       : GetOpalPCM16();
     case 12000 :
@@ -512,11 +513,7 @@ void OpalMediaOptionEnum::Assign(const OpalMediaOption & option)
 void OpalMediaOptionEnum::SetValue(PINDEX value)
 {
   PINDEX maxEnum = m_merge != IntersectionMerge ? m_enumerations.GetSize() : (1LL << m_enumerations.GetSize());
-  if (
-#ifndef __GNUC__
-      value >= 0 &&
-#endif
-      value < maxEnum)
+  if (value < maxEnum)
     m_value = value;
   else {
     m_value = maxEnum;
@@ -1706,8 +1703,8 @@ class OpalMediaOptionSearchArg : public OpalMediaOption
 {
 public:
   OpalMediaOptionSearchArg(const PString & name) : OpalMediaOption(name) { }
-  virtual Comparison CompareValue(const OpalMediaOption &) const { return EqualTo; }
-  virtual void Assign(const OpalMediaOption &) { }
+  virtual Comparison CompareValue(const OpalMediaOption &) const override { return EqualTo; }
+  virtual void Assign(const OpalMediaOption &) override { }
 };
 
 OpalMediaOption * OpalMediaFormatInternal::FindOption(const PString & name) const

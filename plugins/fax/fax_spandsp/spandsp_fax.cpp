@@ -1068,7 +1068,7 @@ class T38_PCM : public FaxSpanDSP, public FaxT38, public FaxPCM
     }
 
 
-    virtual bool Encode(const void * fromPtr, unsigned & fromLen, void * toPtr, unsigned & toLen, unsigned & flags)
+    virtual bool Encode(const void * fromPtr, unsigned & fromLen, void * toPtr, unsigned & toLen, unsigned & flags) override
     {
       // encode PCM-raw to T.38-RTP
 
@@ -1096,7 +1096,7 @@ class T38_PCM : public FaxSpanDSP, public FaxT38, public FaxPCM
     }
 
 
-    virtual bool Decode(const void * fromPtr, unsigned & fromLen, void * toPtr, unsigned & toLen, unsigned & flags)
+    virtual bool Decode(const void * fromPtr, unsigned & fromLen, void * toPtr, unsigned & toLen, unsigned & flags) override
     {
       // decode T.38-RTP to PCM-raw
 
@@ -1127,7 +1127,7 @@ class T38_PCM : public FaxSpanDSP, public FaxT38, public FaxPCM
     }
 
 
-    virtual bool Terminate()
+    virtual bool Terminate() override
     {
       WaitAndSignal mutex(m_mutex);
 
@@ -1222,7 +1222,7 @@ class TIFF_T38 : public FaxTIFF, public FaxT38
     }
 
 
-    virtual bool Encode(const void * /*fromPtr*/, unsigned & fromLen, void * toPtr, unsigned & toLen, unsigned & flags)
+    virtual bool Encode(const void * /*fromPtr*/, unsigned & fromLen, void * toPtr, unsigned & toLen, unsigned & flags) override
     {
       // encode TIFF-raw to T.38-RTP
 
@@ -1244,7 +1244,7 @@ class TIFF_T38 : public FaxTIFF, public FaxT38
     }
 
 
-    virtual bool Decode(const void * fromPtr, unsigned & fromLen, void * /*toPtr*/, unsigned & toLen, unsigned & flags)
+    virtual bool Decode(const void * fromPtr, unsigned & fromLen, void * /*toPtr*/, unsigned & toLen, unsigned & flags) override
     {
       // decode T.38-RTP to PCM-raw
 
@@ -1268,7 +1268,7 @@ class TIFF_T38 : public FaxTIFF, public FaxT38
     }
 
 
-    virtual bool Terminate()
+    virtual bool Terminate() override
     {
       WaitAndSignal mutex(m_mutex);
 
@@ -1282,7 +1282,7 @@ class TIFF_T38 : public FaxTIFF, public FaxT38
     }
 
 
-    virtual bool GetStats(void * fromPtr, unsigned fromLen)
+    virtual bool GetStats(void * fromPtr, unsigned fromLen) override
     {
       WaitAndSignal mutex(m_mutex);
 
@@ -1291,7 +1291,7 @@ class TIFF_T38 : public FaxTIFF, public FaxT38
 
 
   protected:
-    virtual bool SetOption(const char * option, const char * value)
+    virtual bool SetOption(const char * option, const char * value) override
     {
       if (!FaxTIFF::SetOption(option, value))
         return false;
@@ -1367,7 +1367,7 @@ class TIFF_PCM : public FaxTIFF, public FaxPCM
     }
 
 
-    virtual bool Encode(const void * fromPtr, unsigned & fromLen, void * /*toPtr*/, unsigned & toLen, unsigned & flags)
+    virtual bool Encode(const void * fromPtr, unsigned & fromLen, void * /*toPtr*/, unsigned & toLen, unsigned & flags) override
     {
       // encode PCM-raw to TIFF-raw
 
@@ -1417,7 +1417,7 @@ class TIFF_PCM : public FaxTIFF, public FaxPCM
     }
 
 
-    virtual bool Terminate()
+    virtual bool Terminate() override
     {
       WaitAndSignal mutex(m_mutex);
 
@@ -1431,7 +1431,7 @@ class TIFF_PCM : public FaxTIFF, public FaxPCM
     }
 
 
-    virtual bool GetStats(void * fromPtr, unsigned fromLen)
+    virtual bool GetStats(void * fromPtr, unsigned fromLen) override
     {
       WaitAndSignal mutex(m_mutex);
 
@@ -1439,7 +1439,7 @@ class TIFF_PCM : public FaxTIFF, public FaxPCM
     }
 
   protected:
-    virtual bool SetOption(const char * option, const char * value)
+    virtual bool SetOption(const char * option, const char * value) override
     {
       if (!FaxTIFF::SetOption(option, value))
         return false;

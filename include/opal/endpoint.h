@@ -976,7 +976,7 @@ class OpalEndPoint : public PObject, public OpalCertificateInfo
 
     class ConnectionDict : public PSafeDictionary<PString, OpalConnection>
     {
-        virtual void DeleteObject(PObject * object) const;
+        virtual void DeleteObject(PObject * object) const override;
     } m_connectionsActive;
     OpalConnection * AddConnection(OpalConnection * connection);
 

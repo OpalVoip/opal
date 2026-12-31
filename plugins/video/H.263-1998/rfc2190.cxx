@@ -379,14 +379,13 @@ RFC2190Depacketizer::RFC2190Depacketizer()
   Reset();
 }
 
-void RFC2190Depacketizer::Reset()
+bool RFC2190Depacketizer::Reset(size_t len)
 {
-  RFC2190EncodedFrame::Reset();
-
   m_first               = true;
   m_skipUntilEndOfFrame = false;
   m_lastEbit            = 8;
   m_isIFrame            = false;
+  return RFC2190EncodedFrame::Reset(len);
 }
 
 

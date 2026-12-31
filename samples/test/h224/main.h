@@ -34,8 +34,8 @@ class MyManager : public OpalManager
     PCLASSINFO(MyManager, OpalManager)
 
   public:
-    virtual void OnClearedCall(OpalCall & call); // Callback override
-    void OnApplyStringOptions(OpalConnection & conn, OpalConnection::StringOptions & options);
+    virtual void OnClearedCall(OpalCall & call) override; // Callback override
+    void OnApplyStringOptions(OpalConnection & conn, OpalConnection::StringOptions & options) override;
 
     PSyncPoint m_connected;
     PSyncPoint m_completed;
@@ -52,8 +52,8 @@ class MyPCSSEndPoint : public OpalPCSSEndPoint
       : OpalPCSSEndPoint(manager)
     { }
 
-    virtual PBoolean OnShowIncoming(const OpalPCSSConnection & connection);
-    virtual PBoolean OnShowOutgoing(const OpalPCSSConnection & connection);
+    virtual PBoolean OnShowIncoming(const OpalPCSSConnection & connection) override;
+    virtual PBoolean OnShowOutgoing(const OpalPCSSConnection & connection) override;
 
     PDECLARE_NOTIFIER(OpalConnection::IMInfo, MyPCSSEndPoint, OnReceiveIM);
 };

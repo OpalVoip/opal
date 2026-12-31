@@ -131,7 +131,6 @@
 #if OPAL_SDP
   #undef OPAL_SIP
 #endif
-#undef  OPAL_IAX2
 #undef  OPAL_SKINNY
 #undef  OPAL_LID
 #undef  OPAL_T120DATA
@@ -347,6 +346,15 @@
   #define H323_DISABLE_H501 1
 #endif
 
+// CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS does not export data symbols. So
+// they need to be explicitly exported.
+#if defined(OPAL_EXPORTS)
+  #define OPAL_DATA_EXPORT __declspec(dllexport)
+#elif defined(OPAL_SHARED)
+  #define OPAL_DATA_EXPORT __declspec(dllimport)
+#else
+  #define OPAL_DATA_EXPORT
+#endif
 
 #endif // _OPAL_CONFIG_H
 

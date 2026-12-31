@@ -57,18 +57,18 @@ class OpalVP8Format : public OpalVideoFormatInternal
       AddOption(option);
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalVP8Format(*this);
     }
 
 
-    virtual bool ToNormalisedOptions()
+    virtual bool ToNormalisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToNormalised",) MyToNormalised) && OpalVideoFormatInternal::ToNormalisedOptions();
     }
 
-    virtual bool ToCustomisedOptions()
+    virtual bool ToCustomisedOptions() override
     {
       return AdjustByOptionMaps(PTRACE_PARAM("ToCustomised",) MyToCustomised) && OpalVideoFormatInternal::ToCustomisedOptions();
     }
@@ -84,7 +84,7 @@ const OpalVideoFormat & GetOpalVP8()
 
 struct OpalKeyFrameDetectorVP8 : OpalVideoFormat::FrameDetector
 {
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size < 3)
       return OpalVideoFormat::e_NonFrameBoundary;
