@@ -878,7 +878,7 @@ class H323RegisteredEndPoint : public PSafeObject
 
     /**Get the H225 version reported in the RRQ
       */
-    bool GetH225Version() const { return m_h225Version; }
+    unsigned GetH225Version() const { return m_h225Version; }
 
     /**Get the creation time for endpoint.
       */

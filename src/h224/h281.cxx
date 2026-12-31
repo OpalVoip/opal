@@ -610,6 +610,7 @@ void OpalH281Client::OnReceivedMessage(const H224_Frame & h224Frame)
       else
         m_onAction(*this, (P_INT_PTR)directions);
       // Do continue action case, restart timer;
+      [[fallthrough]];
 
     case H281_Frame::ContinueAction :
       m_receiveTimer = 800; // timeout is always 800 msec

@@ -87,7 +87,7 @@ class OpalOpusFormatInternal : public OpalAudioFormatInternal
     }
 
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new OpalOpusFormatInternal(*this);
     }
@@ -146,7 +146,7 @@ struct OpalAudioFrameDetectorOpus : OpalAudioFormat::FrameDetector
     return framePtr;
   }
 
-  virtual OpalAudioFormat::FrameType GetFrameType(const BYTE * payloadPtr, PINDEX payloadLen, unsigned sampleRate)
+  virtual OpalAudioFormat::FrameType GetFrameType(const BYTE * payloadPtr, PINDEX payloadLen, unsigned sampleRate) override
   {
     if (payloadLen < 2)
       return OpalAudioFormat::e_UnknownFrameType;

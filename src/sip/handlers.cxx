@@ -131,6 +131,7 @@ bool SIPHandler::ShutDown()
       case Subscribed :
       case Unavailable :
         SendRequest(Unsubscribing);
+        [[fallthrough]];
       case Unsubscribing :
         return m_transactions.IsEmpty();
 
@@ -1059,7 +1060,7 @@ void SIPSubscribeHandler::SendStatus(SIP_PDU::StatusCodes code, State state)
         status.m_reSubscribing = false;
         GetEndPoint().OnSubscriptionStatus(status);
       }
-      // Do next state
+      [[fallthrough]];
 
     case Refreshing :
       status.m_wasSubscribing = true;
@@ -1392,12 +1393,12 @@ bool SIPEventPackageHandler::ValidateNotificationSequence(SIPSubscribeHandler & 
 
 class SIPMwiEventPackageHandler : public SIPEventPackageHandler
 {
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return "application/simple-message-summary";
   }
 
-  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo)
+  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo) override
   {
     notifyInfo.SendResponse(); // Send OK even of we don;t understand the below
 
@@ -1452,12 +1453,12 @@ static PConstCaselessString const SIPPresenceEventPackageContentType("applicatio
 // the OpalPresence classes to manage SIP presence.
 class SIPPresenceEventPackageHandler : public SIPEventPackageHandler
 {
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return SIPPresenceEventPackageContentType;
   }
 
-  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo)
+  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo) override
   {
     PTRACE(4, "Processing presence NOTIFY using old API");
 
@@ -1539,12 +1540,12 @@ public:
   {
   }
 
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return "application/dialog-info+xml";
   }
 
-  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo)
+  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo) override
   {
     PINDEX index = 0;
 
@@ -1613,7 +1614,7 @@ public:
       notifyInfo.m_endpoint.OnDialogInfoReceived(info);
   }
 
-  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * data)
+  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * data) override
   {
     PStringStream body;
     body << "<?xml version=\"1.0\"?>\r\n"
@@ -1654,12 +1655,12 @@ PFACTORY_CREATE(SIPEventPackageFactory, SIPDialogEventPackageHandler, SIPSubscri
 
 class SIPRegEventPackageHandler : public SIPEventPackageHandler
 {
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return "application/reginfo+xml";
   }
 
-  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo)
+  virtual void OnReceivedNOTIFY(SIPSubscribe::NotifyCallbackInfo & notifyInfo) override
   {
 #if OPAL_PTLIB_EXPAT
     static PXML::ValidationInfo const RegInfoValidation[] = {
@@ -2203,7 +2204,7 @@ static void SetNoteFromElement(PXMLElement * element, PString & notes)
 }
 
 
-PXML::ValidationInfo const * const SIPPresenceInfo::GetValidation()
+PXML::ValidationInfo const * SIPPresenceInfo::GetValidation()
 {
   static PXML::ValidationInfo const StatusValidation[] = {
     { PXML::RequiredElement,            "basic" },

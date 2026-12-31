@@ -43,17 +43,17 @@
 class H323_G728Capability : public H323AudioCapability
 {
   public:
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323_G728Capability(*this);
     }
 
-    virtual unsigned GetSubType() const
+    virtual unsigned GetSubType() const override
     {
       return H245_AudioCapability::e_g728;
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return OpalG728;
     }

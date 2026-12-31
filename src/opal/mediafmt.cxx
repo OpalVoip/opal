@@ -89,6 +89,7 @@ const OpalAudioFormat & GetOpalPCM16(unsigned clockRate, unsigned channels)
   switch (clockRate) {
     default :
       PAssert(clockRate, PInvalidParameter);
+      return GetOpalPCM16();
     case 8000:
       return channels == 2 ? GetOpalPCM16S()       : GetOpalPCM16();
     case 12000 :
@@ -512,11 +513,7 @@ void OpalMediaOptionEnum::Assign(const OpalMediaOption & option)
 void OpalMediaOptionEnum::SetValue(PINDEX value)
 {
   PINDEX maxEnum = m_merge != IntersectionMerge ? m_enumerations.GetSize() : (1LL << m_enumerations.GetSize());
-  if (
-#ifndef __GNUC__
-      value >= 0 &&
-#endif
-      value < maxEnum)
+  if (value < maxEnum)
     m_value = value;
   else {
     m_value = maxEnum;
@@ -1705,8 +1702,8 @@ class OpalMediaOptionSearchArg : public OpalMediaOption
 {
 public:
   OpalMediaOptionSearchArg(const PString & name) : OpalMediaOption(name) { }
-  virtual Comparison CompareValue(const OpalMediaOption &) const { return EqualTo; }
-  virtual void Assign(const OpalMediaOption &) { }
+  virtual Comparison CompareValue(const OpalMediaOption &) const override { return EqualTo; }
+  virtual void Assign(const OpalMediaOption &) override { }
 };
 
 OpalMediaOption * OpalMediaFormatInternal::FindOption(const PString & name) const
@@ -2071,6 +2068,8 @@ OpalVideoFormatInternal::OpalVideoFormatInternal(const char * fullName,
   AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::MinRxFrameHeightOption(),         false, OpalMediaOption::MaxMerge,    PVideoFrameInfo::SQCIFHeight,16,  32767));
   AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::MaxRxFrameWidthOption(),          false, OpalMediaOption::MinMerge,    maxFrameWidth,               16,  32767));
   AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::MaxRxFrameHeightOption(),         false, OpalMediaOption::MinMerge,    maxFrameHeight,              16,  32767));
+  AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::RequestedRxFrameWidthOption(),    false, OpalMediaOption::AlwaysMerge, 0,                           16,  32767));
+  AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::RequestedRxFrameHeightOption(),   false, OpalMediaOption::AlwaysMerge, 0,                           16,  32767));
   if (rtpPayloadType < RTP_DataFrame::LastKnownPayloadType || encodingName != NULL) {
     AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::TemporalSpatialTradeOffOption(),false, OpalMediaOption::AlwaysMerge, 50,                          1,     100));
     AddOption(new OpalMediaOptionUnsigned(OpalVideoFormat::TxKeyFramePeriodOption(),       false, OpalMediaOption::AlwaysMerge, 125,                         0, INT_MAX));

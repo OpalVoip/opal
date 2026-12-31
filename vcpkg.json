@@ -8,7 +8,29 @@
   "dependencies": [
     "openssl",
     "expat",
-    "sdl2"
+    "sdl2",
+    {
+      "name": "cyrus-sasl",
+      "platform": "windows & !uwp"
+    },
+    {
+      "name": "libpcap",
+      "platform": "windows & !uwp"
+    },
+    {
+      "name": "lua",
+      "platform": "windows"
+    },
+    {
+      "name": "gstreamer",
+      "platform": "windows & !uwp"
+    },
+    {
+      "name": "aws-sdk-cpp",
+      "default-features": false,
+      "features": ["polly", "transcribe"],
+      "platform": "windows & !uwp"
+    }
   ],
   "default-features": [
     "libsrtp",
@@ -48,10 +70,6 @@
     "theora": {
       "description": "Theora video plugin",
       "dependencies": ["libtheora"]
-    },
-    "x264": {
-      "description": "H.264 plugin via libx264 and libavcodec",
-      "dependencies": ["x264", "ffmpeg"]
     },
     "openh264": {
       "description": "H.264 plugin via OpenH264",

@@ -41,16 +41,16 @@ class OpalH264FormatInternal : public OpalVideoFormatInternal
     };
 
     OpalH264FormatInternal(const char * formatName, PacketizationMode mode);
-    virtual PObject * Clone() const;
-    virtual bool ToNormalisedOptions();
-    virtual bool ToCustomisedOptions();
+    virtual PObject * Clone() const override;
+    virtual bool ToNormalisedOptions() override;
+    virtual bool ToCustomisedOptions() override;
 };
 
 
 typedef OpalMediaFormatStatic<OpalVideoFormat> OpalH2640Format;
 #if OPAL_H323
-extern const char H264_Identifer[];
-typedef OpalMediaFormatStaticH323<OpalVideoFormat, H323GenericVideoCapabilityTemplate<H264_Identifer, GetOpalH264_MODE1> > OpalH2641Format;
+extern const char OPAL_DATA_EXPORT H264_Identifier[];
+typedef OpalMediaFormatStaticH323<OpalVideoFormat, H323GenericVideoCapabilityTemplate<H264_Identifier, GetOpalH264_MODE1> > OpalH2641Format;
 #else
 typedef OpalMediaFormatStatic<OpalVideoFormat> OpalH2641Format;
 #endif

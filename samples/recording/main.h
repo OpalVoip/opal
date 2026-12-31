@@ -127,7 +127,7 @@ class MyManager : public OpalManagerConsole
       */
     virtual bool OnLocalIncomingCall(
       OpalLocalConnection & connection ///< Connection for incoming call
-    );
+    ) override;
 
     /**A call back function whenever a call is completed.
        In telephony terminology a completed call is one where there is an

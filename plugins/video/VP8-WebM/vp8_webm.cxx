@@ -294,19 +294,19 @@ class VP8FormatRFC : public VP8Format
     }
 
 
-    virtual bool IsValidForProtocol(const char * protocol) const
+    virtual bool IsValidForProtocol(const char * protocol) const override
     {
       return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) == 0;
     }
 
 
-    virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
+    virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const override
     {
       return MyToNormalised(original, changed);
     }
 
 
-    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
     {
       return MyToCustomised(original, changed);
     }
@@ -328,13 +328,13 @@ class VP8FormatOM : public VP8Format
     }
 
 
-    virtual bool IsValidForProtocol(const char * protocol) const
+    virtual bool IsValidForProtocol(const char * protocol) const override
     {
       return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) == 0;
     }
 
 
-    virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
+    virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const override
     {
       OptionMap::iterator it = original.find(MaxFrameSizeOM.m_name);
       if (it != original.end() && !it->second.empty()) {
@@ -355,7 +355,7 @@ class VP8FormatOM : public VP8Format
     }
 
 
-    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+    virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
     {
       unsigned maxWidth = original.GetUnsigned(PLUGINCODEC_OPTION_MAX_RX_FRAME_WIDTH);
       unsigned maxHeight = original.GetUnsigned(PLUGINCODEC_OPTION_MAX_RX_FRAME_HEIGHT);
@@ -436,7 +436,7 @@ class VP8Encoder : public PluginVideoEncoder<VP8_CODEC>
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       if (IS_ERROR(vpx_codec_enc_config_default, (vpx_codec_vp8_cx(), &m_config, 0)))
         return false;
@@ -462,7 +462,7 @@ class VP8Encoder : public PluginVideoEncoder<VP8_CODEC>
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, PLUGINCODEC_OPTION_RATE_CONTROL_PERIOD) == 0)
         return SetOptionUnsigned(m_rateControlPeriod, optionValue, 100, 60000);
@@ -480,7 +480,7 @@ class VP8Encoder : public PluginVideoEncoder<VP8_CODEC>
     }
 
 
-    virtual bool OnChangedOptions()
+    virtual bool OnChangedOptions() override
     {
       WaitAndSignal lock(m_mutex);
 
@@ -555,7 +555,7 @@ class VP8Encoder : public PluginVideoEncoder<VP8_CODEC>
     }
 
 
-    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
     {
       size_t len = BaseClass::GetStatistics(bufferPtr, bufferSize);
       len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);
@@ -575,7 +575,7 @@ class VP8Encoder : public PluginVideoEncoder<VP8_CODEC>
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       if (NeedEncode()) {
         PluginCodec_RTP srcRTP(fromPtr, fromLen);
@@ -649,7 +649,7 @@ class VP8EncoderRFC : public VP8Encoder
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, PictureIDSize.m_name) == 0) {
         if (strcasecmp(optionValue, "Byte") == 0) {
@@ -690,7 +690,7 @@ class VP8EncoderRFC : public VP8Encoder
     }
 
 
-    virtual void Packetise(PluginCodec_RTP & rtp)
+    virtual void Packetise(PluginCodec_RTP & rtp) override
     {
       size_t headerSize = 1;
 
@@ -745,7 +745,7 @@ class VP8EncoderOM : public VP8Encoder
     }
 
 
-    virtual void Packetise(PluginCodec_RTP & rtp)
+    virtual void Packetise(PluginCodec_RTP & rtp) override
     {
       size_t headerSize;
       if (m_offset != 0) {
@@ -825,7 +825,7 @@ class VP8Decoder : public PluginVideoDecoder<VP8_CODEC>
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       if (IS_ERROR(vpx_codec_dec_init, (&m_codec, m_iface, NULL, m_flags)))
         return false;
@@ -835,7 +835,7 @@ class VP8Decoder : public PluginVideoDecoder<VP8_CODEC>
     }
 
 
-    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
     {
       size_t len = BaseClass::GetStatistics(bufferPtr, bufferSize);
       len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);
@@ -859,7 +859,7 @@ class VP8Decoder : public PluginVideoDecoder<VP8_CODEC>
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       vpx_image_t * image;
 
@@ -987,7 +987,7 @@ class VP8DecoderRFC : public VP8Decoder
     }
 
 
-    virtual bool Unpacketise(const PluginCodec_RTP & rtp)
+    virtual bool Unpacketise(const PluginCodec_RTP & rtp) override
     {
       if (rtp.GetPayloadSize() == 0)
         return true;
@@ -1125,7 +1125,7 @@ class VP8DecoderOM : public VP8Decoder
     };
 
     virtual unsigned OutputImage(unsigned char * planes[3], int raster[3],
-                                 unsigned width, unsigned height, PluginCodec_RTP & rtp, unsigned & flags)
+                                 unsigned width, unsigned height, PluginCodec_RTP & rtp, unsigned & flags) override
     {
       unsigned type;
       size_t len;
@@ -1185,7 +1185,7 @@ class VP8DecoderOM : public VP8Decoder
     }
 
 
-    virtual bool Unpacketise(const PluginCodec_RTP & rtp)
+    virtual bool Unpacketise(const PluginCodec_RTP & rtp) override
     {
       size_t payloadSize = rtp.GetPayloadSize();
       if (payloadSize < 2) {

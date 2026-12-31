@@ -52,8 +52,8 @@ class OpalT140MediaDefinition : public OpalRTPAVPMediaDefinition
     }
 
 #if OPAL_SDP
-    virtual PString GetSDPMediaType() const { static PConstCaselessString const s("text"); return s; }
-    virtual SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const
+    virtual PString GetSDPMediaType() const override { static PConstCaselessString const s("text"); return s; }
+    virtual SDPMediaDescription * CreateSDPMediaDescription(const OpalTransportAddress & localAddress) const override
     {
       return new SDPRTPAVPMediaDescription(localAddress, GetMediaType());
     }

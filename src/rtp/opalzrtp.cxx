@@ -28,9 +28,9 @@ class OpalZrtpDefault : public OpalZrtp {
 	virtual ~OpalZrtpDefault();
 
   protected:
-	virtual unsigned char *DoGetZID();
-	virtual zrtp_global_ctx *DoGetZrtpContext();
-	virtual bool DoInit(char *name, char *zidFile);
+	virtual unsigned char *DoGetZID() override;
+	virtual zrtp_global_ctx *DoGetZrtpContext() override;
+	virtual bool DoInit(char *name, char *zidFile) override;
 
   private:
 	bool LoadZID(char *zidFile);

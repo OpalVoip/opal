@@ -326,6 +326,8 @@ bool H264Frame::AddPacket(const PluginCodec_RTP & frame, unsigned & flags)
         return true;
 
       m_receiverState = e_NormalProcessing;
+      [[fallthrough]];
+
     default :
       break;
   }
@@ -500,6 +502,7 @@ bool H264Frame::AddDataToEncodedFrame(const uint8_t *data, size_t payloadSize, u
     switch (nalu_type) {
       case H264_NAL_TYPE_SEQ_PARAM:
         SetSPS(data);
+        [[fallthrough]];
       case H264_NAL_TYPE_PIC_PARAM:
         OpalPluginFrame::Append(StartCode, sizeof(StartCode));
         break;
@@ -507,7 +510,7 @@ bool H264Frame::AddDataToEncodedFrame(const uint8_t *data, size_t payloadSize, u
         OpalPluginFrame::Append(StartCode+1, sizeof(StartCode)-1);
     }
 
-    if (!AddNALU(nalu_type, payloadSize + 1, NULL) || !OpalPluginFrame::Append(&header, 1))
+    if (!AddNALU((uint8_t)nalu_type, payloadSize + 1, NULL) || !OpalPluginFrame::Append(&header, 1))
       return false;
   }
   else {

@@ -72,29 +72,29 @@ OpalWAVFile::OpalWAVFile(const OpalMediaFormat & mediaFormat, const PFilePath & 
 class PWAVFileConverterXLaw : public PWAVFileConverter
 {
   public:
-    off_t GetPosition(const PWAVFile & file) const
+    off_t GetPosition(const PWAVFile & file) const override
     {
       off_t pos = file.RawGetPosition();
       return pos * 2;
     }
 
-    PBoolean SetPosition(PWAVFile & file, off_t pos, PFile::FilePositionOrigin origin)
+    PBoolean SetPosition(PWAVFile & file, off_t pos, PFile::FilePositionOrigin origin) override
     {
       pos /= 2;
       return file.RawSetPosition(pos, origin);
     }
 
-    unsigned GetSampleSize(const PWAVFile & /*file*/) const
+    unsigned GetSampleSize(const PWAVFile & /*file*/) const override
     {
       return 16;
     }
 
-    off_t GetDataLength(PWAVFile & file)
+    off_t GetDataLength(PWAVFile & file) override
     {
       return file.RawGetDataLength() * 2;
     }
 
-    PBoolean Read(PWAVFile & file, void * buf, PINDEX len)
+    PBoolean Read(PWAVFile & file, void * buf, PINDEX len) override
     {
       // read the xLaw data
       PINDEX samples = (len / 2);
@@ -115,7 +115,7 @@ class PWAVFileConverterXLaw : public PWAVFileConverter
       return true;
     }
 
-    PBoolean Write(PWAVFile & file, const void * buf, PINDEX len)
+    PBoolean Write(PWAVFile & file, const void * buf, PINDEX len) override
     {
       PINDEX samples = (len / 2);
       BYTE * xlaw = (BYTE *)alloca(samples);
@@ -142,17 +142,17 @@ class PWAVFileConverterXLaw : public PWAVFileConverter
 class PWAVFileConverterULaw : public PWAVFileConverterXLaw
 {
   public:
-    unsigned GetFormat(const PWAVFile & /*file*/) const
+    unsigned GetFormat(const PWAVFile & /*file*/) const override
     {
       return PWAVFile::fmt_uLaw;
     }
 
-    int DecodeSample(int sample)
+    int DecodeSample(int sample) override
     {
       return Opal_G711_uLaw_PCM::ConvertSample(sample);
     }
 
-    int EncodeSample(int sample)
+    int EncodeSample(int sample) override
     {
       return Opal_PCM_G711_uLaw::ConvertSample(sample);
     }
@@ -162,17 +162,17 @@ class PWAVFileConverterULaw : public PWAVFileConverterXLaw
 class PWAVFileConverterALaw : public PWAVFileConverterXLaw
 {
   public:
-    unsigned GetFormat(const PWAVFile & /*file*/) const
+    unsigned GetFormat(const PWAVFile & /*file*/) const override
     {
       return PWAVFile::fmt_ALaw;
     }
 
-    int DecodeSample(int sample)
+    int DecodeSample(int sample) override
     {
       return Opal_G711_ALaw_PCM::ConvertSample(sample);
     }
 
-    int EncodeSample(int sample)
+    int EncodeSample(int sample) override
     {
       return Opal_PCM_G711_ALaw::ConvertSample(sample);
     }
@@ -213,32 +213,32 @@ class PWAVFileConverterPlugin : public PWAVFileConverter
       delete m_decoder;
     }
 
-    unsigned GetFormat(const PWAVFile & /*file*/) const
+    unsigned GetFormat(const PWAVFile & /*file*/) const override
     {
       return m_wavFormatCode;
     }
 
-    off_t GetPosition(const PWAVFile & file) const
+    off_t GetPosition(const PWAVFile & file) const override
     {
       return file.RawGetPosition()*m_mediaFormat.GetFrameTime()/m_mediaFormat.GetFrameSize();
     }
 
-    PBoolean SetPosition(PWAVFile & file, off_t pos, PFile::FilePositionOrigin origin)
+    PBoolean SetPosition(PWAVFile & file, off_t pos, PFile::FilePositionOrigin origin) override
     {
       return file.RawSetPosition(pos*m_mediaFormat.GetFrameSize()/m_mediaFormat.GetFrameTime(), origin);
     }
 
-    unsigned GetSampleSize(const PWAVFile & /*file*/) const
+    unsigned GetSampleSize(const PWAVFile & /*file*/) const override
     {
       return 16;
     }
 
-    off_t GetDataLength(PWAVFile & file)
+    off_t GetDataLength(PWAVFile & file) override
     {
       return file.RawGetDataLength()*m_mediaFormat.GetFrameTime()/m_mediaFormat.GetFrameSize();
     }
 
-    PBoolean Read(PWAVFile & file, void * buf, PINDEX len)
+    PBoolean Read(PWAVFile & file, void * buf, PINDEX len) override
     {
       if (m_decoder == NULL && (m_decoder = OpalTranscoder::Create(m_mediaFormat, OpalPCM16)) == NULL)
         return false;
@@ -263,7 +263,7 @@ class PWAVFileConverterPlugin : public PWAVFileConverter
       return true;
     }
 
-    PBoolean Write(PWAVFile & file, const void * buf, PINDEX len)
+    PBoolean Write(PWAVFile & file, const void * buf, PINDEX len) override
     {
       if (m_encoder == NULL && (m_encoder = OpalTranscoder::Create(OpalPCM16, m_mediaFormat)) == NULL)
         return false;
@@ -324,7 +324,7 @@ class PWAVFileFormatPlugin : public PWAVFileFormat
     {
     }
 
-    void CreateHeader(PWAV::FMTChunk & wavFmtChunk, PBYTEArray & extendedHeader)
+    void CreateHeader(PWAV::FMTChunk & wavFmtChunk, PBYTEArray & extendedHeader) override
     {
       wavFmtChunk.hdr.len       = sizeof(wavFmtChunk) - sizeof(wavFmtChunk.hdr) + m_extendedHeader.GetSize();
       wavFmtChunk.format        = (WORD)m_wavFormatCode;
@@ -336,28 +336,28 @@ class PWAVFileFormatPlugin : public PWAVFileFormat
       UpdateHeader(wavFmtChunk, extendedHeader);
     }
 
-    bool CanSetChannels(unsigned channels) const
+    bool CanSetChannels(unsigned channels) const override
     {
       return channels == 1;
     }
 
-    void UpdateHeader(PWAV::FMTChunk & wavFmtChunk, PBYTEArray & /*extendedHeader*/)
+    void UpdateHeader(PWAV::FMTChunk & wavFmtChunk, PBYTEArray & /*extendedHeader*/) override
     {
       wavFmtChunk.bytesPerSample = (WORD)(wavFmtChunk.numChannels*m_mediaFormat.GetFrameSize());
       wavFmtChunk.bytesPerSec    = m_mediaFormat.GetFrameSize()*wavFmtChunk.sampleRate/m_mediaFormat.GetFrameTime();
     }
 
-    unsigned GetFormat() const
+    unsigned GetFormat() const override
     {
       return m_wavFormatCode;
     }
 
-    PString GetDescription() const
+    PString GetDescription() const override
     {
       return m_mediaFormat;
     }
 
-    PString GetFormatString() const
+    PString GetFormatString() const override
     {
       return m_mediaFormat;
     }

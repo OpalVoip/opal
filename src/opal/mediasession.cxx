@@ -233,7 +233,7 @@ ostream & operator<<(ostream & strm, OpalFaxStatistics::FaxCompression compressi
 
 OpalMediaStatistics::OpalMediaStatistics()
 #if OPAL_FAX
-  : m_fax(*this) // Backward compatibility
+  : P_DISABLE_MSVC_WARNINGS(4355, m_fax(*this)) // Backward compatibility
 #endif
 {
 }
@@ -246,7 +246,7 @@ OpalMediaStatistics::OpalMediaStatistics(const OpalMediaStatistics & other)
   , OpalVideoStatistics(other)
 #if OPAL_FAX
   , OpalFaxStatistics(other)
-  , m_fax(*this) // Backward compatibility
+  , P_DISABLE_MSVC_WARNINGS(4355, m_fax(*this)) // Backward compatibility
 #endif
 { }
 
@@ -609,31 +609,31 @@ OpalMediaCryptoSuite::List OpalMediaCryptoSuite::FindAll(const PStringArray & cr
 
 class OpalMediaClearText : public OpalMediaCryptoSuite
 {
-  virtual const PCaselessString & GetFactoryName() const { return ClearText(); }
-  virtual bool Supports(const PCaselessString &) const { return true; }
-  virtual bool ChangeSessionType(PCaselessString & /*mediaSession*/, KeyExchangeModes modes) const { return modes&e_AllowClear; }
-  virtual const char * GetDescription() const { return OpalMediaCryptoSuite::ClearText(); }
+  virtual const PCaselessString & GetFactoryName() const override { return ClearText(); }
+  virtual bool Supports(const PCaselessString &) const override { return true; }
+  virtual bool ChangeSessionType(PCaselessString & /*mediaSession*/, KeyExchangeModes modes) const override { return modes&e_AllowClear; }
+  virtual const char * GetDescription() const override { return OpalMediaCryptoSuite::ClearText(); }
 #if OPAL_H235_6 || OPAL_H235_8
-  virtual const char * GetOID() const { return "0.0.8.235.0.3.26"; }
+  virtual const char * GetOID() const override { return "0.0.8.235.0.3.26"; }
 #endif
-  virtual PINDEX GetCipherKeyBits() const { return 0; }
-  virtual PINDEX GetAuthSaltBits() const { return 0; }
+  virtual PINDEX GetCipherKeyBits() const override { return 0; }
+  virtual PINDEX GetAuthSaltBits() const override { return 0; }
 
   struct KeyInfo : public OpalMediaCryptoKeyInfo
   {
     KeyInfo(const OpalMediaCryptoSuite & cryptoSuite) : OpalMediaCryptoKeyInfo(cryptoSuite) { }
-    PObject * Clone() const { return new KeyInfo(m_cryptoSuite); }
-    virtual bool IsValid() const { return true; }
-    virtual void Randomise() { }
-    virtual bool FromString(const PString &) { return true; }
-    virtual PString ToString() const { return PString::Empty(); }
-    virtual PBYTEArray GetCipherKey() const { return PBYTEArray(); }
-    virtual PBYTEArray GetAuthSalt() const { return PBYTEArray(); }
-    virtual bool SetCipherKey(const PBYTEArray &) { return true; }
-    virtual bool SetAuthSalt(const PBYTEArray &) { return true; }
+    PObject * Clone() const override { return new KeyInfo(m_cryptoSuite); }
+    virtual bool IsValid() const override { return true; }
+    virtual void Randomise() override { }
+    virtual bool FromString(const PString &) override { return true; }
+    virtual PString ToString() const override { return PString::Empty(); }
+    virtual PBYTEArray GetCipherKey() const override { return PBYTEArray(); }
+    virtual PBYTEArray GetAuthSalt() const override { return PBYTEArray(); }
+    virtual bool SetCipherKey(const PBYTEArray &) override { return true; }
+    virtual bool SetAuthSalt(const PBYTEArray &) override { return true; }
   };
 
-  virtual OpalMediaCryptoKeyInfo * CreateKeyInfo() const { return new KeyInfo(*this); }
+  virtual OpalMediaCryptoKeyInfo * CreateKeyInfo() const override { return new KeyInfo(*this); }
 };
 
 PFACTORY_CREATE(OpalMediaCryptoSuiteFactory, OpalMediaClearText, OpalMediaCryptoSuite::ClearText(), true);
@@ -1469,6 +1469,7 @@ bool OpalUDPMediaTransport::Open(OpalMediaSession & session,
               */
           m_localHasRestrictedNAT = true;
           // Then do case for full cone support and create NAT sockets
+          [[fallthrough]];
 
         case PNatMethod::RTPSupported :
           PTRACE(4, *this << "attempting natMethod: " << natMethod->GetMethodName() << ' ' << natMethod->GetNatTypeName());
@@ -1887,6 +1888,7 @@ OpalDummySession::OpalDummySession(const Init & init, const OpalTransportAddress
   switch (transports.GetSize()) {
     case 2 :
       m_localTransportAddress[e_Control] = transports[e_Control];
+      [[fallthrough]];
     case 1 :
       m_localTransportAddress[e_Media] = transports[e_Media];
   }
@@ -1918,6 +1920,7 @@ bool OpalDummySession::Open(const PString &, const OpalTransportAddress &)
         default:
           m_localTransportAddress[e_Control] = transports[e_Control];
           PTRACE(4, *this << "dummy opened at local control address " << m_localTransportAddress[e_Control]);
+          [[fallthrough]];
         case 1:
           m_localTransportAddress[e_Media] = transports[e_Media];
           PTRACE(4, *this << "dummy opened at local media address " << m_localTransportAddress[e_Media]);

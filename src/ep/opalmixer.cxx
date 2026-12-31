@@ -734,7 +734,7 @@ bool OpalVideoMixer::GetMixPosition(const PString & key, bool firstStream, MixPo
 
         case 2:
           pos.y = m_height / 4;
-          // Fall into next case
+          [[fallthrough]];
 
         case 3:
         case 4:
@@ -1316,7 +1316,7 @@ OpalMixerNode::OpalMixerNode(OpalMixerNodeManager & manager,
   : m_manager(manager)
   , m_shuttingDown(false)
   , m_info(info.Clone())
-  , m_audioMixer(manager.CreateAudioMixer(*this))
+  , P_DISABLE_MSVC_WARNINGS(4355, m_audioMixer(manager.CreateAudioMixer(*this)))
 {
   PTRACE_CONTEXT_ID_NEW();
 
@@ -1507,15 +1507,11 @@ void OpalMixerNode::DetachStream(OpalMixerMediaStream * stream)
 
 #if OPAL_VIDEO
   if (stream->GetMediaFormat().GetMediaType() == OpalMediaType::Video()) {
-    VideoMixerMap::iterator it = m_videoMixers.find(stream->GetMediaFormat().GetOptionEnum(OpalVideoFormat::ContentRoleOption(), OpalVideoFormat::eNoRole));
-    if (it == m_videoMixers.end()) {
-      PTRACE(3, "Could not find video mixer for stream with id " << id << " in " << *this);
-      return;
+    for (auto & it : m_videoMixers) {
+      if (stream->IsSource() ? it.second->RemoveOutputStream(stream) : it.second->RemoveInputVideoStream(stream))
+        return;
     }
-    if (stream->IsSource())
-      it->second->RemoveOutputStream(stream);
-    else
-      it->second->RemoveInputVideoStream(stream);
+    PTRACE(3, "Could not find video mixer for stream with id " << id << " in " << *this);
     return;
   }
 #endif
@@ -1727,7 +1723,7 @@ public:
   {
   }
 
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return "application/conference-info+xml";
   }
@@ -1736,7 +1732,7 @@ public:
 #if OPAL_PTLIB_EXPAT
     notifyInfo
 #endif
-    )
+    ) override
   {
     PTRACE(4, "SIP\tProcessing conference NOTIFY");
 
@@ -1761,7 +1757,7 @@ public:
 #endif
   }
 
-  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * body)
+  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * body) override
   {
     const OpalConferenceState * state = dynamic_cast<const OpalConferenceState *>(body);
     if (state == NULL)
@@ -2229,8 +2225,11 @@ void OpalVideoStreamMixer::OnMixedPosition(const PString & id, const MixPosition
   }
 
   auto mediaFormat = it->second->GetMediaFormat();
-  if (pos.w == (unsigned)mediaFormat.GetOptionInteger(OpalVideoFormat::RequestedRxFrameWidthOption()) &&
-      pos.h == (unsigned)mediaFormat.GetOptionInteger(OpalVideoFormat::RequestedRxFrameHeightOption()))
+  unsigned requestedWidth = mediaFormat.GetOptionInteger(OpalVideoFormat::RequestedRxFrameWidthOption());
+  unsigned requestedHeight = mediaFormat.GetOptionInteger(OpalVideoFormat::RequestedRxFrameHeightOption());
+  PTRACE(5, "OnMixedPosition:" << id << " new=" << pos.w << 'x' << pos.h << " prev=" << requestedWidth << 'x' << requestedHeight);
+
+  if (pos.w == requestedWidth && pos.h == requestedHeight)
     return;
 
   mediaFormat.SetOptionInteger(OpalVideoFormat::RequestedRxFrameWidthOption(), pos.w);
@@ -2254,10 +2253,10 @@ bool OpalVideoStreamMixer::AddInputVideoStream(const PSafePtr<OpalMixerMediaStre
 }
 
 
-void OpalVideoStreamMixer::RemoveInputVideoStream(const PSafePtr<OpalMixerMediaStream> & stream)
+bool OpalVideoStreamMixer::RemoveInputVideoStream(const PSafePtr<OpalMixerMediaStream> & stream)
 {
-  m_inputVideoStreams.RemoveAt(stream->GetID());
   RemoveStream(stream->GetID());
+  return m_inputVideoStreams.RemoveAt(stream->GetID());
 }
 
 #endif // OPAL_VIDEO

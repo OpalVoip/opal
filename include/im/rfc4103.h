@@ -52,14 +52,14 @@ class OpalT140MediaStream : public OpalMediaStream
       bool isSource                        ///<  Is a source stream
     );
 
-    virtual PBoolean IsSynchronous() const         { return false; }
-    virtual PBoolean RequiresPatchThread() const   { return false; }
+    virtual PBoolean IsSynchronous() const override         { return false; }
+    virtual PBoolean RequiresPatchThread() const override   { return false; }
 
-    bool ReadPacket(RTP_DataFrame & packet);
-    bool WritePacket(RTP_DataFrame & packet);
+    bool ReadPacket(RTP_DataFrame & packet) override;
+    bool WritePacket(RTP_DataFrame & packet) override;
 
   protected:
-    virtual void InternalClose() { }
+    virtual void InternalClose() override { }
 };
 
 

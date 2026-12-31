@@ -878,7 +878,7 @@ bool SDPMediaDescription::Decode(const PStringArray & tokens)
     case 65535 :
       PTRACE(2, "Illegal port=65535 in media session " << m_mediaType << ", trying to continue.");
       m_port = 65534;
-      // Do next case
+      [[fallthrough]];
 
     default :
       PIPSocket::Address ip;
@@ -1944,10 +1944,13 @@ SDPDummyMediaDescription::SDPDummyMediaDescription(const OpalTransportAddress & 
   switch (m_tokens.GetSize()) {
     case 0 :
       m_tokens.AppendString("unknown");
+      [[fallthrough]];
     case 1 :
       m_tokens.AppendString("0");
+      [[fallthrough]];
     case 2 :
       m_tokens.AppendString("unknown");
+      [[fallthrough]];
     case 3 :
       m_tokens.AppendString("127");
   }

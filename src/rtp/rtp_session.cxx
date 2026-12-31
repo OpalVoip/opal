@@ -121,7 +121,7 @@ OpalRTPSession::OpalRTPSession(const Init & init)
   , m_ulpFecPayloadType(RTP_DataFrame::IllegalPayloadType)
   , m_ulpFecSendLevel(2)
 #endif
-  , m_dummySyncSource(*this, 0, e_Receiver, "-")
+  , P_DISABLE_MSVC_WARNINGS(4355, m_dummySyncSource(*this, 0, e_Receiver, "-"))
   , m_rtcpPacketsSent(0)
   , m_rtcpPacketsReceived(0)
   , m_roundTripTime(-1)
@@ -143,7 +143,7 @@ OpalRTPSession::OpalRTPSession(const OpalRTPSession & other)
   : OpalMediaSession(Init(other.m_connection, 0, OpalMediaType(), false))
   , m_endpoint(other.m_endpoint)
   , m_manager(other.m_manager)
-  , m_dummySyncSource(*this, 0, e_Receiver, NULL)
+  , P_DISABLE_MSVC_WARNINGS(4355, m_dummySyncSource(*this, 0, e_Receiver, NULL))
 {
 }
 
@@ -2237,25 +2237,25 @@ public:
   {
   }
 
-  virtual unsigned HandleTransmitPacket(unsigned sessionID, uint32_t ssrc)
+  virtual unsigned HandleTransmitPacket(unsigned sessionID, uint32_t ssrc) override
   {
     unsigned sn = ++m_transportWideSequenceNumber;
     m_sentPackets.insert(make_pair(sn, RTP_TransportWideCongestionControl::Info(0, sessionID, ssrc)));
     return sn;
   }
 
-  virtual void HandleReceivePacket(unsigned sn, const PTime & received)
+  virtual void HandleReceivePacket(unsigned sn, const PTime & received) override
   {
     m_queue.push(Info(sn, received));
   }
 
-  virtual PTimeInterval GetProcessInterval() const
+  virtual PTimeInterval GetProcessInterval() const override
   {
     static PTimeInterval const interval(200); // Needs to be frequent, but not ridiculously so.
     return interval;
   }
 
-  virtual bool ProcessReceivedPackets()
+  virtual bool ProcessReceivedPackets() override
   {
     if (m_queue.empty())
       return true;
@@ -2293,7 +2293,7 @@ public:
     return m_session.SendTWCC(twcc) != OpalRTPSession::e_AbortTransport;
   }
 
-  virtual void ProcessTWCC(RTP_TransportWideCongestionControl & twcc)
+  virtual void ProcessTWCC(RTP_TransportWideCongestionControl & twcc) override
   {
     for (RTP_TransportWideCongestionControl::PacketMap::iterator pkt = twcc.m_packets.begin(); pkt != twcc.m_packets.end(); ++pkt) {
       RTP_TransportWideCongestionControl::PacketMap::iterator sent = m_sentPackets.find(pkt->first);
@@ -2572,7 +2572,7 @@ void OpalRTPSession::GetStatistics(OpalMediaStatistics & statistics, Direction d
 
   Statistics accumulated = m_statsFromClosedSSRCs;
 
-  OpalMediaSession::GetStatistics(statistics, dir);
+  OpalMediaSession::GetStatistics(statistics, dir == e_Receiver);
 
   statistics.m_payloadType       = -1;
   statistics.m_controlPacketsIn  = m_rtcpPacketsReceived;

@@ -2,23 +2,30 @@
 # PTLib CMake build directory:
 #   cmake -B build -DOPAL_PTLIB_DIR=<ptlib-prefix-or-build>
 #
-# Optional codec libraries can come from vcpkg. Point CMake at a vcpkg checkout:
+# Optional codec libraries can come from vcpkg. On Windows the toolchain is
+# selected automatically when a checkout can be found. Elsewhere, point
+# CMake at one:
 #   cmake -B build -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake
 # Use the same toolchain (and leave VCPKG_MANIFEST_MODE on) as PTLib. The
 # manifest always installs openssl/expat/sdl2 so find_dependency from
-# PTLibConfig.cmake succeeds. Default features are libsrtp, speexdsp, and
-# ffmpeg; other features are listed in vcpkg.json.
+# PTLibConfig.cmake succeeds. On Windows it also installs cyrus-sasl,
+# libpcap, lua, and gstreamer, which that config requires when PTLib
+# was built with them. Default features are libsrtp, speexdsp, and
+# ffmpeg. On Windows, opus, vpx, and openh264 are added.
+# Speex and Theora are added only when -DOPAL_OBSOLETE_CODECS=ON.
 #
 # The default target is Release. Other targets:
 #   cmake --build build --target debug   # Debug tree in build/debug
 #   cmake --build build --target both     # Release and Debug
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.16)
 
 # Quiet vcpkg FindFFMPEG's empty append_dependencies(NAMES "").
 if(POLICY CMP0174)
   cmake_policy(SET CMP0174 NEW)
 endif()
 set(CMAKE_POLICY_DEFAULT_CMP0174 NEW)
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALVcpkg.cmake")
 
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/version.h" _opal_version_h)
 string(REGEX MATCH "#define MAJOR_VERSION ([0-9]+)" _ "${_opal_version_h}")
@@ -40,6 +47,7 @@ elseif(_opal_build_type STREQUAL "BetaCode")
 endif()
 
 # vcpkg installs manifest dependencies when its toolchain loads inside project().
+opal_vcpkg_windows_features()
 # OpenPhone needs the wxwidgets feature; enable it before that install runs.
 if(OPAL_BUILD_SAMPLES)
   set(_opal_vcpkg_features "${VCPKG_MANIFEST_FEATURES}")
@@ -54,9 +62,10 @@ if(OPAL_BUILD_SAMPLES)
   unset(_opal_vcpkg_features)
 endif()
 
-# Speex and Theora are optional features, not defaults. Echo cancellation
-# uses the separate speexdsp feature, which stays installed.
-if((DEFINED OPAL_OBSOLETE_CODECS AND NOT OPAL_OBSOLETE_CODECS) OR OPAL_OPALMIN)
+# Speex and Theora are obsolete codecs. On Windows they are installed only
+# when -DOPAL_OBSOLETE_CODECS=ON. Echo cancellation uses the separate
+# speexdsp feature, which stays installed.
+if(NOT (DEFINED OPAL_OBSOLETE_CODECS AND OPAL_OBSOLETE_CODECS) OR OPAL_OPALMIN)
   set(_opal_vcpkg_features "${VCPKG_MANIFEST_FEATURES}")
   if(NOT _opal_vcpkg_features AND DEFINED ENV{VCPKG_MANIFEST_FEATURES})
     set(_opal_vcpkg_features "$ENV{VCPKG_MANIFEST_FEATURES}")
@@ -86,14 +95,33 @@ if(CMAKE_GENERATOR STREQUAL "Ninja Multi-Config" AND NOT CMAKE_DEFAULT_BUILD_TYP
     "Configuration built by default for the Ninja Multi-Config generator." FORCE)
 endif()
 
-set(CMAKE_CXX_STANDARD 20)
+if(NOT DEFINED OPAL_CXX_STANDARD AND DEFINED CMAKE_CXX_STANDARD)
+  set(_opal_cxx_default "${CMAKE_CXX_STANDARD}")
+else()
+  set(_opal_cxx_default 20)
+endif()
+set(OPAL_CXX_STANDARD "${_opal_cxx_default}" CACHE STRING
+  "C++ standard for OPAL and for code that includes its headers")
+set_property(CACHE OPAL_CXX_STANDARD PROPERTY STRINGS 17 20 23)
+if(NOT OPAL_CXX_STANDARD MATCHES "^(17|20|23)$")
+  message(FATAL_ERROR "OPAL_CXX_STANDARD must be 17, 20, or 23")
+endif()
+if(OPAL_CXX_STANDARD EQUAL 23 AND CMAKE_VERSION VERSION_LESS 3.20)
+  message(FATAL_ERROR "OPAL_CXX_STANDARD=23 requires CMake 3.20 or newer")
+endif()
+unset(_opal_cxx_default)
+set(CMAKE_CXX_STANDARD "${OPAL_CXX_STANDARD}")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Keep __cplusplus accurate so PTLib's atomic.h does not redefine
-# std::atomic<std::shared_ptr> already provided by the MSVC STL.
+# Keep __cplusplus accurate. ptlib/atomic.h follows P_CXX_STANDARD from
+# ptlib_config.h and falls back to __cplusplus when that macro is absent.
 # /FS serialises writes to a shared vc*.pdb under parallel Debug compiles.
 if(MSVC)
   add_compile_options(/Zc:__cplusplus /FS)
+  # Maximum warning level. Drop CMake's default /W3 so /Wall does not clash (D9025).
+  string(REGEX REPLACE "/W[0-4]" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+  string(REGEX REPLACE "/W[0-4]" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+  add_compile_options(/Wall)
 endif()
 # cmake --build --parallel N is msbuild /m:N. That switch schedules projects,
 # and the library is one vcxproj, so its sources would still compile one at a
@@ -108,8 +136,8 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
 # MSVC leaves __cplusplus defined as 199711L unless this switch is set. The
-# generated solution needs it so C++20 checks in the PTLib headers see the
-# language version selected above.
+# generated solution needs it so the PTLib headers see the language version
+# selected above when P_CXX_STANDARD is not defined.
 if(MSVC)
   add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus>)
 endif()
@@ -165,6 +193,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/include/revision.h"
 ")
 
 opal_define(OPAL_MAJOR ${OPAL_VERSION_MAJOR})
+opal_define(OPAL_CXX_STANDARD ${OPAL_CXX_STANDARD})
 opal_define(OPAL_MINOR ${OPAL_VERSION_MINOR})
 opal_define(OPAL_PATCH ${OPAL_VERSION_PATCH})
 opal_define(OPAL_OEM ${OPAL_VERSION_OEM})
@@ -186,6 +215,42 @@ if(MSVC)
 endif()
 
 add_library(opal ${OPAL_SOURCES})
+
+# List headers in the IDE projects. They are not compiled.
+file(GLOB_RECURSE _opal_headers CONFIGURE_DEPENDS
+  "${OPAL_SOURCE_DIR}/include/*.h"
+  "${OPAL_SOURCE_DIR}/include/*.inl")
+target_sources(opal PRIVATE ${_opal_headers}
+  "${CMAKE_CURRENT_BINARY_DIR}/include/opal_config.h")
+source_group(TREE "${OPAL_SOURCE_DIR}/include" PREFIX "Header Files"
+  FILES ${_opal_headers})
+
+if(BUILD_SHARED_LIBS AND MSVC)
+  target_compile_definitions(opal PRIVATE OPAL_EXPORTS)
+  target_compile_definitions(opal INTERFACE OPAL_SHARED)
+endif()
+
+# The Lync shim is C++/CLI. Only a CLR project gets the .NET Framework
+# references, so it is an object library of its own, linked into opal.
+if(OPAL_LYNC_ENABLED)
+  add_library(opal_lync_shim OBJECT "${OPAL_SOURCE_DIR}/src/ep/lyncshim.cxx")
+  set_target_properties(opal_lync_shim PROPERTIES
+    COMMON_LANGUAGE_RUNTIME ""
+    DOTNET_TARGET_FRAMEWORK_VERSION "v4.7.2"
+    CXX_STANDARD "${OPAL_CXX_STANDARD}"
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF)
+  target_include_directories(opal_lync_shim PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/include"
+    "${OPAL_SOURCE_DIR}/include")
+  target_link_libraries(opal_lync_shim PRIVATE PTLib::ptlib)
+  # /clr needs /EHa, and is incompatible with the /RTC1 of Debug builds
+  target_compile_options(opal_lync_shim PRIVATE /EHa)
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/ep/lyncshim.cxx" PROPERTIES
+    VS_SETTINGS "BasicRuntimeChecks=Default")
+  target_sources(opal PRIVATE $<TARGET_OBJECTS:opal_lync_shim>)
+endif()
+
 # Unix: libopal, debug libopal_d, static libopal_s / libopal_d_s.
 # 64-bit MSVC matches the Visual Studio projects: opal64 / opal64d, and
 # opal64s / opal64sd when the library is static. Other Windows toolchains
@@ -212,7 +277,10 @@ set_target_properties(opal PROPERTIES
   OUTPUT_NAME "${_opal_output}"
   OUTPUT_NAME_DEBUG "${_opal_output_debug}"
   VERSION "${PROJECT_VERSION}"
-  SOVERSION "${PROJECT_VERSION_MAJOR}")
+  SOVERSION "${PROJECT_VERSION_MAJOR}"
+  CXX_STANDARD "${OPAL_CXX_STANDARD}"
+  CXX_STANDARD_REQUIRED ON
+  CXX_EXTENSIONS OFF)
 target_include_directories(opal
   PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>"
@@ -223,6 +291,7 @@ target_include_directories(opal
     "${OPAL_SOURCE_DIR}/src/sdp/BFCP/libbfcp"
     "${OPAL_SOURCE_DIR}/src/codec/speex/libspeex")
 target_compile_definitions(opal PRIVATE "OPAL_PLUGIN_DIR=\"${OPAL_PLUGIN_DIR}\"")
+target_compile_features(opal PUBLIC cxx_std_${OPAL_CXX_STANDARD})
 target_link_libraries(opal PUBLIC PTLib::ptlib)
 if(OPAL_SRTP_LINK)
   target_link_libraries(opal PUBLIC ${OPAL_SRTP_LINK})
@@ -287,10 +356,8 @@ macro(opal_pc_set name enabled)
 endmacro()
 opal_pc_set(OPAL_H323 OPAL_H323)
 opal_pc_set(OPAL_SIP OPAL_SIP)
-opal_pc_set(OPAL_IAX2 FALSE)
 opal_pc_set(OPAL_VIDEO OPAL_VIDEO)
 opal_pc_set(OPAL_BFCP OPAL_BFCP)
-opal_pc_set(OPAL_ZRTP FALSE)
 opal_pc_set(OPAL_LID OPAL_LID)
 opal_pc_set(OPAL_IVR OPAL_IVR)
 opal_pc_set(OPAL_HAS_H224 OPAL_HAS_H224)
@@ -302,8 +369,6 @@ opal_pc_set(OPAL_AEC OPAL_AEC)
 opal_pc_set(OPAL_G711PLC OPAL_G711PLC)
 opal_pc_set(OPAL_T38_CAPABILITY OPAL_T38_CAPABILITY)
 opal_pc_set(OPAL_FAX OPAL_FAX)
-opal_pc_set(OPAL_JAVA OPAL_JAVA)
-opal_pc_set(OPAL_CSHARP OPAL_CSHARP)
 opal_pc_set(OPAL_HAS_MSRP OPAL_HAS_MSRP)
 opal_pc_set(OPAL_HAS_SIPIM OPAL_HAS_SIPIM)
 opal_pc_set(OPAL_HAS_RFC4103 OPAL_HAS_RFC4103)
@@ -340,6 +405,11 @@ install(FILES
   "${CMAKE_CURRENT_BINARY_DIR}/OPALConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/OPALConfigVersion.cmake"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
+# New-application generator, run with cmake -P from the installed tree.
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALNewApp.cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALNewApp.cmake.in"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
 install(EXPORT OPALTargets
   NAMESPACE OPAL::
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
@@ -356,15 +426,24 @@ add_custom_target(uninstall
   COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
   COMMENT "Removing the files installed from this build"
   VERBATIM)
+set_target_properties(uninstall PROPERTIES EXCLUDE_FROM_ALL TRUE)
 
 include(cmake/OPALBuildVariants.cmake)
+include(cmake/OPALVisualStudio.cmake)
 
 # Optional binary .deb. Build it with "cmake --build <build> --target package"
-# or "cpack -G DEB" from the build directory. Configure with
-# -DCMAKE_INSTALL_PREFIX=/usr so the package installs under /usr.
-# dpkg-shlibdeps records the dependency on libpt when the PTLib .deb is
-# already installed.
+# or "cpack -G DEB" from the build directory. The package installs under
+# CMAKE_INSTALL_PREFIX, the prefix compiled into OPAL_PLUGIN_DIR, opal.pc
+# and the CMake package files. dpkg-shlibdeps records the dependency on
+# libpt when the PTLib .deb is already installed.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # CPack packages under /usr unless told otherwise.
+  set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+  # CPack only runs ldconfig for libraries directly in /lib or /usr/lib. The
+  # ldconfig trigger refreshes the cache for any directory in ld.so.conf,
+  # such as /usr/local/lib or /usr/lib/<multiarch>.
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/debian/triggers" "activate-noawait ldconfig\n")
+  set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_BINARY_DIR}/debian/triggers")
   # A hyphen is the Debian revision separator. ~alpha sorts before the release.
   string(REPLACE "-alpha" "~alpha" CPACK_DEBIAN_PACKAGE_VERSION "${OPAL_VERSION}")
   string(REPLACE "-beta" "~beta" CPACK_DEBIAN_PACKAGE_VERSION "${CPACK_DEBIAN_PACKAGE_VERSION}")
@@ -377,6 +456,27 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/mpl-1.0.htm")
   set(CPACK_DEBIAN_PACKAGE_SECTION "libs")
   set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+  # The package ships headers, opal.pc and OPALConfig.cmake, so consumers
+  # also need PTLib, the build tools and the -dev package of each PUBLIC
+  # library. These are added to the dpkg-shlibdeps runtime dependencies.
+  set(_opal_deb_depends "ptlib" "cmake" "pkg-config")
+  if(OPAL_PC_SRTP_FOUND)
+    list(APPEND _opal_deb_depends libsrtp2-dev)
+  endif()
+  if(OPAL_PC_SPEEXDSP_FOUND)
+    list(APPEND _opal_deb_depends libspeexdsp-dev)
+  endif()
+  list(JOIN _opal_deb_depends ", " CPACK_DEBIAN_PACKAGE_DEPENDS)
   set(CPACK_DEBIAN_FILE_NAME "DEB-DEFAULT")
   include(CPack)
 endif()
+
+opal_print_config_summary(
+  OPAL_VIDEO OPAL_H323 OPAL_SDP OPAL_SIP OPAL_SKINNY OPAL_LID OPAL_IVR
+  OPAL_SDP_HTTP OPAL_ICE OPAL_H239 OPAL_H501 OPAL_H450 OPAL_H460
+  OPAL_H460_NAT OPAL_H460_24 OPAL_H460_24A OPAL_H235_6 OPAL_H235_8
+  OPAL_HAS_H224 OPAL_HAS_H281 OPAL_STATISTICS OPAL_RTCP_XR OPAL_RTP_FEC
+  OPAL_HAS_MIXER OPAL_HAS_PCSS OPAL_SCRIPT OPAL_G711PLC OPAL_OBSOLETE_CODECS
+  OPAL_RFC4175 OPAL_RFC2435 OPAL_T38_CAPABILITY OPAL_FAX OPAL_HAS_PRESENCE
+  OPAL_SIP_PRESENCE OPAL_HAS_MSRP OPAL_HAS_SIPIM OPAL_HAS_RFC4103 OPAL_BFCP
+  OPAL_SRTP OPAL_LYNC)

@@ -1001,7 +1001,7 @@ bool OpalSDPConnection::OnSendAnswerSDP(const SDPSessionDescription & sdpOffer, 
 #if OPAL_SRTP
   PStringArray cryptoSuites = GetMediaCryptoSuites();
   bool hasClearText = cryptoSuites.GetValuesIndex(OpalMediaCryptoSuite::ClearText()) != P_MAX_INDEX;
-  if (cryptoSuites.GetSize() > (hasClearText ? 1 : 0)) {
+  if (cryptoSuites.GetSize() > (hasClearText ? 1U : 0U)) {
     for (rtpStreamIndex = 1; rtpStreamIndex <= rtpStreamCount; ++rtpStreamIndex) {
       SDPMediaDescription * incomingMedia = sdpOffer.GetMediaDescriptionByIndex(rtpStreamIndex);
       if (incomingMedia->IsSecure())

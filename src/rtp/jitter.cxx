@@ -880,7 +880,7 @@ PBoolean OpalAudioJitterBuffer::ReadData(RTP_DataFrame & frame, const PTimeInter
              "Clock overrun   " COMMON_TRACE_INFO << " greater than "
              << maxFramesInBuffer*m_overrunFactor << " (" << maxFramesInBuffer << '*' << m_overrunFactor << ')');
       m_timestampDelta += m_packetTime;
-      // Do next case
+      [[fallthrough]];
 
     case e_SynchronisationShrink :
       m_synchronisationState = e_SynchronisationDone;

@@ -2067,7 +2067,7 @@ class OpalConnection : public PSafeObject, protected OpalConnectionInfo, PProfil
         StreamKey(const OpalMediaStream & stream)
           : PKey<uint64_t>(reinterpret_cast<uint64_t>(&stream))
         { }
-        PObject * Clone() const { return new StreamKey(*this); }
+        PObject * Clone() const override { return new StreamKey(*this); }
     };
     typedef PSafeDictionary<StreamKey, OpalMediaStream> StreamDict;
     StreamDict m_mediaStreams;

@@ -250,7 +250,7 @@ class OpalAudioMixer : public OpalBaseMixer
     {
       AudioStream(OpalAudioMixer & mixer);
 
-      virtual void QueuePacket(const RTP_DataFrame & rtp);
+      virtual void QueuePacket(const RTP_DataFrame & rtp) override;
       const short * GetAudioDataPtr();
 
       OpalAudioMixer   & m_mixer;
@@ -372,7 +372,7 @@ protected:
     struct VideoStream : public Stream
     {
       VideoStream(OpalVideoMixer & mixer);
-      virtual void QueuePacket(const RTP_DataFrame & rtp);
+      virtual void QueuePacket(const RTP_DataFrame & rtp) override;
       void InsertVideoFrame(const MixPosition & pos);
 
       OpalVideoMixer & m_mixer;
@@ -474,7 +474,7 @@ struct OpalMixerNodeInfoDefault : public OpalMixerNodeInfo
   OpalMixerNodeInfoDefault(const OpalMixerNodeInfo& other)
     : OpalMixerNodeInfo(other)
   { }
-  virtual OpalMixerNodeInfo * Clone() const { return new OpalMixerNodeInfoDefault(*this); }
+  virtual OpalMixerNodeInfo * Clone() const override { return new OpalMixerNodeInfoDefault(*this); }
 };
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1099,7 +1099,7 @@ class OpalMediaStreamMixer
   public:
     OpalMediaStreamMixer(OpalMixerNode & node);
     void AddOutputStream(const PSafePtr<OpalMixerMediaStream> & stream);
-    void RemoveOutputStream(const PSafePtr<OpalMixerMediaStream> & stream) { m_outputStreams.RemoveAt(stream->GetID()); }
+    bool RemoveOutputStream(const PSafePtr<OpalMixerMediaStream> & stream) { return m_outputStreams.RemoveAt(stream->GetID()); }
     void CloseOutputStream(const PSafePtr<OpalMixerMediaStream> & stream);
 
   protected:
@@ -1173,7 +1173,7 @@ class OpalVideoStreamMixer : public OpalVideoMixer, public OpalMediaStreamMixer
     virtual void OnMixedPosition(const PString & id, const MixPosition & pos) override;
 
     bool AddInputVideoStream(const PSafePtr<OpalMixerMediaStream> & stream);
-    void RemoveInputVideoStream(const PSafePtr<OpalMixerMediaStream> & stream);
+    bool RemoveInputVideoStream(const PSafePtr<OpalMixerMediaStream> & stream);
 
 protected:
     StreamDict m_inputVideoStreams;

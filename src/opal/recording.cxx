@@ -323,6 +323,7 @@ bool OpalMediaFileRecordManager::OpenFile(const PFilePath & fn)
   switch (m_options.m_videoMixing) {
     default :
       PAssertAlways(PInvalidParameter);
+      [[fallthrough]];
     case eSideBySideScaled :
       m_options.m_videoWidth *= 2;
       style = OpalVideoMixer::eSideBySideScaled;

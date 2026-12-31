@@ -181,19 +181,19 @@ public:
   }
 
 
-  virtual bool IsValidForProtocol(const char * protocol) const
+  virtual bool IsValidForProtocol(const char * protocol) const override
   {
     return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) == 0 || m_options != MyOptionTable_0;
   }
 
 
-  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const override
   {
     return MyToNormalised(original, changed);
   }
 
 
-  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
   {
     return MyToCustomised(original, changed);
   }
@@ -308,7 +308,7 @@ class H264_Encoder : public H264_EncoderBase
         WelsDestroySVCEncoder(m_encoder);
     }
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       if (WelsCreateSVCEncoder(&m_encoder) != cmResultSuccess) {
         PTRACE(1, MY_CODEC_LOG, "Could not create encoder.");
@@ -323,7 +323,7 @@ class H264_Encoder : public H264_EncoderBase
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, EncodingType.m_name) == 0) {
         static const char * const UsageTypes[] = {
@@ -352,7 +352,7 @@ class H264_Encoder : public H264_EncoderBase
     }
 
 
-    virtual bool OnChangedOptions()
+    virtual bool OnChangedOptions() override
     {
       if (!H264_EncoderBase::OnChangedOptions())
         return false;
@@ -370,7 +370,7 @@ class H264_Encoder : public H264_EncoderBase
       param.iMinQp = 12; // Get warnings that this has to be between 12 an 42
       param.iMaxQp = 11 + m_tsto;  // m_tsto is 1 to 31
       param.iRCMode = RC_BITRATE_MODE;
-      param.fMaxFrameRate = (float)PLUGINCODEC_VIDEO_CLOCK/m_frameTime;
+      param.fMaxFrameRate = (float)(PLUGINCODEC_VIDEO_CLOCK/(double)m_frameTime);
       param.uiIntraPeriod = m_keyFramePeriod;
       param.bPrefixNalAddingCtrl = false;
 
@@ -425,14 +425,14 @@ class H264_Encoder : public H264_EncoderBase
 
 
     /// Get options that are "active" and may be different from the last SetOptions() call.
-    virtual bool GetActiveOptions(PluginCodec_OptionMap & options)
+    virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
     {
       options.SetUnsigned(m_frameTime, PLUGINCODEC_OPTION_FRAME_TIME);
       return true;
     }
 
 
-    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
     {
       size_t len = H264_EncoderBase::GetStatistics(bufferPtr, bufferSize);
       len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);
@@ -448,7 +448,7 @@ class H264_Encoder : public H264_EncoderBase
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       bool forceIntraFrame = (flags&PluginCodec_CoderForceIFrame) != 0;
       flags = 0;
@@ -502,6 +502,7 @@ class H264_Encoder : public H264_EncoderBase
           case videoFrameTypeIDR :
           case videoFrameTypeI :
             flags |= PluginCodec_ReturnCoderIFrame;
+            [[fallthrough]];
           case videoFrameTypeP :
           case videoFrameTypeIPMixed :
             uint32_t numberOfNALUs = 0;
@@ -570,7 +571,7 @@ class H264_Decoder : public PluginVideoDecoder<MY_CODEC>
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       if (WelsCreateDecoder(&m_decoder) != cmResultSuccess) {
         PTRACE(1, MY_CODEC_LOG, "Could not create decoder.");
@@ -599,7 +600,7 @@ class H264_Decoder : public PluginVideoDecoder<MY_CODEC>
     }
 
 
-    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
     {
       size_t len = BaseClass::GetStatistics(bufferPtr, bufferSize);
       len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);
@@ -611,7 +612,7 @@ class H264_Decoder : public PluginVideoDecoder<MY_CODEC>
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       PluginCodec_RTP from(fromPtr, fromLen);
 
