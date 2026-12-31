@@ -333,8 +333,10 @@ cmake again to pick it up.
 | `h264_ffmpeg` | `libavcodec` |
 | `h265_ffmpeg` | `libavcodec` |
 | `mpeg4_ffmpeg` | `libavcodec` |
+| `aac` | `libavcodec` |
 | `theora` | `theoraenc theoradec ogg` |
 | `vp8_webm` | `vpx` |
+| `vp9_webm` | `vpx` |
 | `openh264` | `openh264` |
 
 The H.264 FFmpeg plugin uses whatever H.264 encoder libavcodec provides,
@@ -398,9 +400,9 @@ brew install cmake pkgconf opus speex speexdsp ffmpeg theora libvpx \
 | `opus` | Opus audio plugin |
 | `speex` | Speex audio plugin |
 | `speexdsp` | acoustic echo cancellation |
-| `ffmpeg` | H.263 and related video plugins |
+| `ffmpeg` | H.263 and related video plugins, and the AAC audio plugin |
 | `theora` | Theora video plugin |
-| `libvpx` | VP8 video plugin |
+| `libvpx` | VP8 and VP9 video plugins |
 | `openh264` | OpenH264 video plugin |
 | `spandsp` | T.38 / fax plugin (optional) |
 | `wxwidgets` | OpenPhone (`-DOPAL_BUILD_SAMPLES=ON`) |
