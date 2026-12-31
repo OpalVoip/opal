@@ -404,7 +404,7 @@ OpalMixerNode * MyConfEndPoint::CreateNode(const OpalMixerNodeInfo & info)
 }
 
 
-void MyConfEndPoint::OnModeratorCommand(OpalConfConnection & connection, const PCaselessString & cmd)
+void MyConfEndPoint::OnModeratorCommand(OpalConfConnection & connection, const PCaselessString &)
 {
   m_manager.Broadcast(PSTRSTRM("Connection " << connection.GetToken() << ' '
                                << connection.GetRemotePartyURL() << " \""
