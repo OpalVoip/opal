@@ -1532,7 +1532,7 @@ void SIPMIMEInfo::SetRequire(const PStringSet & v)
 
 void SIPMIMEInfo::AddRequire(const PString & v)
 {
-  SetTokenSet(Require, v);
+  AddTokenSet(Require, v);
 }
 
 

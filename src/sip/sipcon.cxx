@@ -1731,6 +1731,7 @@ bool SIPConnection::OnReceivedResponseToINVITE(SIPTransaction & transaction, SIP
         PTRACE(3, "No PRACK on cancelled transaction");
       }
       else {
+        PTRACE(3, "Sending PRACK for " << response.GetStatusCode() << " RSeq=" << rseq);
         PSafePtr<SIPTransaction> prack = new SIPPrack(*this, *transaction.GetTransport(), rseq & transaction.GetMIME().GetCSeq());
         prack->Start();
       }
@@ -2142,7 +2143,7 @@ void SIPConnection::OnReceivedResponse(SIPTransaction & transaction, SIP_PDU & r
   // Don't pass on retries of reliable provisional responses.
   {
     PString snStr = responseMIME.GetString("RSeq");
-    if (!snStr.IsEmpty()) {
+    if (!snStr.IsEmpty() && responseMIME.GetRequire().Contains(PrackFeature)) {
       unsigned sn = snStr.AsUnsigned();
       if (sn <= m_prackSequenceNumber)
         return;
@@ -3441,8 +3442,6 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
       if (m_prackSequenceNumber == 0)
         m_prackSequenceNumber = PRandom::Number(0x40000000); // as per RFC 3262
       mime.SetAt("RSeq", PString(PString::Unsigned, ++m_prackSequenceNumber));
-
-      m_responsePackets.push(response);
     }
     if (m_sessionTimerPeriod > 0) {
       mime.AddRequire(TimerFeature);
@@ -3462,6 +3461,9 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
       m_responseFailTimer = GetEndPoint().GetAckTimeout();
       break;
   }
+
+  if (m_prackEnabled)
+    m_responsePackets.push(response);
 }
 
 
