@@ -314,6 +314,8 @@ class OpalICEMediaTransport : public OpalUDPMediaTransport
   public:
     void GatherThreadMain();
   protected:
+    void WaitForGathering();
+    bool HasReflexiveCandidates() const;
     void SendOneCheck();
     void SendConsentOrKeepalive();
     void AssignRoles();

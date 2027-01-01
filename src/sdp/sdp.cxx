@@ -1285,7 +1285,7 @@ void SDPMediaDescription::OutputAttributes(ostream & strm) const
             << it->m_baseTransportAddress.GetPort()
             << " typ " << CandidateTypeNames[it->m_type];
       if (it->m_localTransportAddress.IsValid())
-        strm << "raddr " << it->m_localTransportAddress.GetAddress() << " rport " << it->m_localTransportAddress.GetPort();
+        strm << " raddr " << it->m_localTransportAddress.GetAddress() << " rport " << it->m_localTransportAddress.GetPort();
       if (it->m_networkCost > 0 && it->m_networkId > 0)
         strm << " network-cost " << it->m_networkCost << " network-id " << it->m_networkId;
     }

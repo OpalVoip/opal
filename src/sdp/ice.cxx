@@ -457,12 +457,58 @@ void OpalICEMediaTransport::ICEChannel::AddRemoteCandidate(const PNatCandidate &
 }
 
 
+void OpalICEMediaTransport::WaitForGathering()
+{
+  if (m_localLite || m_iceDisabled)
+    return;
+
+  // SIP has no later trickle offer, so the SDP built here must include the
+  // server-reflexive and relay candidates. Gathering runs on its own thread.
+  PTimeInterval waited;
+  PTimeInterval limit = m_gatherTimeout + 1000;
+  while (!m_stopGather && waited < limit) {
+    {
+      P_INSTRUMENTED_LOCK_READ_ONLY(return);
+      if (m_gatheringComplete)
+        return;
+    }
+    PThread::Sleep(20);
+    waited += 20;
+  }
+}
+
+
+bool OpalICEMediaTransport::HasReflexiveCandidates() const
+{
+  if (m_subchannels.empty())
+    return false;
+
+  for (SubChannels subchannel = e_Media; (size_t)subchannel < m_subchannels.size(); ++subchannel) {
+    if ((size_t)subchannel >= m_iceChannelCache.size())
+      return false;
+    bool found = false;
+    const vector<PNatCandidate> & local = m_iceChannelCache[subchannel]->m_agent.LocalCandidates();
+    for (vector<PNatCandidate>::const_iterator it = local.begin(); it != local.end(); ++it) {
+      if (it->m_type == PNatCandidate::ServerReflexiveType) {
+        found = true;
+        break;
+      }
+    }
+    if (!found)
+      return false;
+  }
+  return true;
+}
+
+
 bool OpalICEMediaTransport::GetCandidates(PString & user,
                                           PString & pass,
                                           PNatCandidateList & candidates,
                                           unsigned & options,
                                           bool offering)
 {
+  WaitForGathering();
+
   P_INSTRUMENTED_LOCK_READ_WRITE(return false);
 
   if (offering)
@@ -1120,8 +1166,15 @@ void OpalICEMediaTransport::GatherThreadMain()
 
   PTimeInterval waited(0);
   while (!m_stopGather && waited < m_gatherTimeout) {
-    PThread::Sleep(100);
-    waited += 100;
+    if (!stunServers.empty()) {
+      P_INSTRUMENTED_LOCK_READ_WRITE(break);
+      if (HasReflexiveCandidates())
+        break;
+    }
+    else
+      break;
+    PThread::Sleep(50);
+    waited += 50;
   }
 
   if (!m_stopGather) {
