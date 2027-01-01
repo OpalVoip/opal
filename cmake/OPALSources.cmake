@@ -34,6 +34,7 @@ set(OPAL_SOURCES
   src/codec/g711.c
   src/codec/gsmamrmf.cxx
   src/codec/opusmf.cxx
+  src/codec/aacmf.cxx
   src/t38/t38mf.cxx
   src/codec/rfc2833.cxx
   src/codec/opalwavfile.cxx
@@ -211,6 +212,7 @@ if(OPAL_VIDEO)
     src/codec/h264mf.cxx
     src/codec/h265mf.cxx
     src/codec/vp8mf.cxx
+    src/codec/vp9mf.cxx
     src/codec/mpeg4mf.cxx)
   if(OPAL_OBSOLETE_CODECS)
     list(APPEND OPAL_SOURCES src/codec/h261mf.cxx)

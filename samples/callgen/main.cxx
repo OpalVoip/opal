@@ -706,11 +706,8 @@ bool MyLocalConnection::OnReadMediaData(OpalMediaStream & mediaStream, void * da
     return true;
   }
 
-  if (m_tone.IsEmpty()) {
-    OpalMediaFormat mediaFormat = mediaStream.GetMediaFormat();
-    m_tone.SetSampleRate(mediaFormat.GetClockRate());
-    m_tone.Generate('-', 440, 0, std::max(mediaFormat.GetFrameTime()/mediaFormat.GetTimeUnits(), 20U)); // at least 20ms of middle A
-  }
+  if (m_tone.IsEmpty())
+    m_tone.Generate("440:0.1-0.9", mediaStream.GetMediaFormat().GetClockRate());
 
   PINDEX bytesLeft = (m_tone.GetSize() - m_toneOffset) / 2;
   if (bytesLeft >= size)

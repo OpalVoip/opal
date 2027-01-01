@@ -1,22 +1,6 @@
-# The hand-written vcxproj files import OPAL.props after the per-user sheet.
-# That sheet supplies LocalDebuggerEnvironment, so Visual Studio can find the
-# DLLs a program needs when it starts under the debugger. CMake has one slot
-# for that import (VS_USER_PROPS), so a wrapper keeps the user sheet and then
-# imports OPAL.props.
-
 if(NOT CMAKE_GENERATOR MATCHES "^Visual Studio")
   return()
 endif()
-
-file(TO_CMAKE_PATH "${OPAL_SOURCE_DIR}/src/win32/OPAL.props" _opal_sheet)
-set(_opal_vs_user_props "${CMAKE_BINARY_DIR}/OPAL.user.props")
-file(WRITE "${_opal_vs_user_props}"
-"<?xml version=\"1.0\" encoding=\"utf-8\"?>
-<Project ToolsVersion=\"4.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">
-  <Import Project=\"\$(UserRootDir)\\Microsoft.Cpp.\$(Platform).user.props\" Condition=\"exists('\$(UserRootDir)\\Microsoft.Cpp.\$(Platform).user.props')\" />
-  <Import Project=\"${_opal_sheet}\" />
-</Project>
-")
 
 function(opal_attach_vs_props dir)
   get_property(_targets DIRECTORY "${dir}" PROPERTY BUILDSYSTEM_TARGETS)
@@ -34,8 +18,17 @@ function(opal_attach_vs_props dir)
       # Release and Debug must not share .obj or compiler pdb files. A
       # combined build locks the file and the other configuration fails.
       set_target_properties("${_target}" PROPERTIES
-        VS_USER_PROPS "${_opal_vs_user_props}"
         VS_GLOBAL_IntDir "${CMAKE_BINARY_DIR}/obj/$(Platform)/$(Configuration)/$(ProjectName)/")
+    endif()
+    # Programs start under the debugger from their own output directory, so
+    # Windows does not find opal64d.dll or ptlib64d.dll. Put both output
+    # directories on PATH and point PTLib at the plugins built here.
+    if(_type STREQUAL "EXECUTABLE")
+      get_target_property(_dbg_env "${_target}" VS_DEBUGGER_ENVIRONMENT)
+      if(NOT _dbg_env)
+        set_target_properties("${_target}" PROPERTIES VS_DEBUGGER_ENVIRONMENT
+          "PTLIBPLUGINDIR=${CMAKE_BINARY_DIR}/plugins\nPATH=$<TARGET_FILE_DIR:opal>;$<TARGET_FILE_DIR:PTLib::ptlib>;%PATH%")
+      endif()
     endif()
   endforeach()
   get_property(_subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)

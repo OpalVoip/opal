@@ -498,9 +498,7 @@ static void PostAsyncNotification(wxWindow & wnd)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifdef _MSC_VER
-#pragma warning(disable:4100)
-#endif
+P_PUSH_MSVC_WARNINGS(4100)
 
 template <class cls, typename id_type>
 cls * FindWindowByNameAs(cls * & derivedChild, wxWindow * window, id_type name)
@@ -530,9 +528,7 @@ void RemoveNotebookPage(wxWindow * window, const wxChar * name)
   }
 }
 
-#ifdef _MSC_VER
-#pragma warning(default:4100)
-#endif
+P_POP_MSVC_WARNINGS()
 
 
 static PwxString MediaDeviceNameToScreen(const PString & name)
@@ -1483,7 +1479,7 @@ bool MyManager::Initialise(bool startMinimised)
     h323EP->ForceSymmetricTCS(onoff);
 
 #if OPAL_H239
-  h323EP->SetDefaultH239Control(config->Read(EnableH239ControlKey, h323EP->GetDefaultH239Control()));
+  h323EP->SetDefaultH239Control(config->Read(EnableH239ControlKey, h323EP->GetDefaultH239Control()) != 0);
 #endif
 
 #if OPAL_PTLIB_SSL
@@ -3514,7 +3510,7 @@ void MyManager::OnDefVidWinPos(wxCommandEvent & /*event*/)
       m_videoWindowInfo[preview][role].y = y;
       m_videoWindowInfo[preview][role].WriteConfig(config, VideoWindowKeyBase[preview][role]);
 
-      PSafePtr<OpalVideoMediaStream> stream = ::PSafePtrCast<OpalMediaStream, OpalVideoMediaStream>(connection->GetMediaStream(OpalMediaType::Video(), preview));
+      PSafePtr<OpalVideoMediaStream> stream = ::PSafePtrCast<OpalMediaStream, OpalVideoMediaStream>(connection->GetMediaStream(OpalMediaType::Video(), preview != 0));
       if (stream != NULL && stream->GetMediaFormat().GetOptionEnum(OpalVideoFormat::ContentRoleOption(), OpalVideoFormat::eNoRole) == role) {
         PVideoOutputDevice * device = stream->GetVideoOutputDevice();
         if (device != NULL)
@@ -5872,11 +5868,11 @@ void OptionsDialog::ChangedAudioOnRing(wxCommandEvent & /*event*/)
 class SoundProgressDialog
 {
   private:
-    bool               m_playerTest;
-    wxProgressDialog * m_dialog;
+    bool m_playerTest;
+    std::unique_ptr<wxProgressDialog> m_dialog;
   public:
-    SoundProgressDialog(bool playerTest) : m_playerTest(playerTest), m_dialog(NULL) { }
-    ~SoundProgressDialog() { delete m_dialog; }
+    SoundProgressDialog(bool playerTest) : m_playerTest(playerTest) { }
+    virtual ~SoundProgressDialog() = default;
 
     PDECLARE_NOTIFIER(PSoundChannel, SoundProgressDialog, Progress);
     PNotifier GetNotifier() { return PCREATE_NOTIFIER(Progress); }
@@ -5884,7 +5880,7 @@ class SoundProgressDialog
 
 void SoundProgressDialog::Progress(PSoundChannel & channel, P_INT_PTR count)
 {
-  if (m_dialog != NULL && channel.IsOpen()) {
+  if (m_dialog && channel.IsOpen()) {
     const wxChar * msg;
     if (m_playerTest)
       msg = wxT("Testing player ...");
@@ -5896,8 +5892,7 @@ void SoundProgressDialog::Progress(PSoundChannel & channel, P_INT_PTR count)
     m_dialog->Update(count, msg);
   }
   else {
-    delete m_dialog;
-    m_dialog = new wxProgressDialog(OpenPhoneString, wxEmptyString, count);
+    m_dialog.reset(new wxProgressDialog(OpenPhoneString, wxEmptyString, count));
   }
 }
 
@@ -7691,7 +7686,7 @@ END_EVENT_TABLE()
 
 InCallPanel::InCallPanel(MyManager & manager, const PSafePtr<OpalCall> & call, wxWindow * parent)
   : CallPanelBase(manager, call, parent, wxT("InCallPanel"))
-  , m_vuTimer(this, VU_UPDATE_TIMER_ID)
+  , P_DISABLE_MSVC_WARNINGS(4355, m_vuTimer(this, VU_UPDATE_TIMER_ID))
   , m_updateStatistics(0)
 {
   SET_CTRL_VAR(Hold);
@@ -8136,11 +8131,8 @@ void StatisticsField::Update(const OpalConnection & connection, const OpalMediaS
       value.clear(); \
   STATISTICS_FIELD_END(type, name)
 
-#ifdef _MSC_VER
-#pragma warning(disable:4100)
-#else
-#pragma GCC diagnostic ignored "-Wunused-parameter"
-#endif
+P_PUSH_MSVC_WARNINGS(4100 4296)
+P_PUSH_GCC_WARNING("-Wunused-parameter")
 
 STATISTICS_FIELD_BANDWIDTH(RxAudio, Bandwidth, m_totalBytes)
 STATISTICS_FIELD_SPRINTF(RxAudio, MinTime, m_minimumPacketTime)
@@ -8274,9 +8266,8 @@ STATISTICS_FIELD_END(TxFax, Pages)
 #endif // OPAL_FAX
 
 
-#ifdef _MSC_VER
-#pragma warning(default:4100)
-#endif
+P_POP_MSVC_WARNINGS()
+P_POP_GCC_WARNING()
 
 
 StatisticsPage::StatisticsPage()
@@ -8540,6 +8531,7 @@ void MyFaxEndPoint::OnFaxCompleted(OpalFaxConnection & connection, bool failed)
 
     case -1 :
       LogWindow << "partially ";
+      [[fallthrough]];
     case 0 :
       LogWindow << "successful ";
       if (connection.IsReceive())
