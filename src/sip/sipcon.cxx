@@ -57,6 +57,7 @@ static const PConstCaselessString HeaderPrefix(SIP_HEADER_PREFIX);
 static const PConstCaselessString RemotePartyID("Remote-Party-ID");
 static const PConstCaselessString ApplicationDTMFRelayKey("application/dtmf-relay");
 static const PConstCaselessString ApplicationDTMFKey("application/dtmf");
+static const PConstCaselessString PrackFeature("100rel");
 
 #if OPAL_VIDEO
 static const char ApplicationMediaControlXMLKey[] = "application/media_control+xml";
@@ -1234,11 +1235,11 @@ void SIPConnection::OnCreatingINVITE(SIPInvite & request)
       break;
 
     case e_prackRequired :
-      mime.AddRequire("100rel");
+      mime.AddRequire(PrackFeature);
       // Then add supported as well
 
     case e_prackSupported :
-      mime.AddSupported("100rel");
+      mime.AddSupported(PrackFeature);
   }
 
   mime.AddSupported("replaces");
@@ -1717,7 +1718,7 @@ bool SIPConnection::OnReceivedResponseToINVITE(SIPTransaction & transaction, SIP
 
   if (statusCode < 200) {
     // Do PRACK after all the dialog completion parts above.
-    if (responseMIME.GetRequire().Contains("100rel")) {
+    if (responseMIME.GetRequire().Contains(PrackFeature)) {
       PString rseq = responseMIME.GetString("RSeq");
       if (rseq.IsEmpty()) {
         PTRACE(2, "Reliable (100rel) response has no RSeq field.");
@@ -1729,6 +1730,7 @@ bool SIPConnection::OnReceivedResponseToINVITE(SIPTransaction & transaction, SIP
         PTRACE(3, "No PRACK on cancelled transaction");
       }
       else {
+        PTRACE(3, "Sending PRACK for " << response.GetStatusCode() << " RSeq=" << rseq);
         PSafePtr<SIPTransaction> prack = new SIPPrack(*this, *transaction.GetTransport(), rseq & transaction.GetMIME().GetCSeq());
         prack->Start();
       }
@@ -2116,7 +2118,7 @@ void SIPConnection::OnReceivedResponse(SIPTransaction & transaction, SIP_PDU & r
   if (m_prackMode == e_prackRequired &&
       responseClass == 1 &&
       response.GetStatusCode() != SIP_PDU::Information_Trying &&
-      !responseMIME.GetRequire().Contains("100rel")) {
+      !responseMIME.GetRequire().Contains(PrackFeature)) {
     Release(EndedBySecurityDenial);
     return;
   }
@@ -2124,7 +2126,7 @@ void SIPConnection::OnReceivedResponse(SIPTransaction & transaction, SIP_PDU & r
   // Don't pass on retries of reliable provisional responses.
   {
     PString snStr = responseMIME.GetString("RSeq");
-    if (!snStr.IsEmpty()) {
+    if (!snStr.IsEmpty() && responseMIME.GetRequire().Contains(PrackFeature)) {
       unsigned sn = snStr.AsUnsigned();
       if (sn <= m_prackSequenceNumber)
         return;
@@ -2453,13 +2455,13 @@ void SIPConnection::OnReceivedINVITE(SIP_PDU & request)
       DetermineRTPNAT(*request.GetTransport(), "ip$" + via(via.Find(' ') + 1, via.Find(':') - 1));
   }
 
-  bool prackSupported = mime.GetSupported().Contains("100rel");
-  bool prackRequired = mime.GetRequire().Contains("100rel");
+  bool prackSupported = mime.GetSupported().Contains(PrackFeature);
+  bool prackRequired = mime.GetRequire().Contains(PrackFeature);
   switch (m_prackMode) {
     case e_prackDisabled :
       if (prackRequired) {
         SIP_PDU response(request, SIP_PDU::Failure_BadExtension);
-        response.GetMIME().SetUnsupported("100rel");
+        response.GetMIME().SetUnsupported(PrackFeature);
         response.Send();
         return;
       }
@@ -2474,7 +2476,7 @@ void SIPConnection::OnReceivedINVITE(SIP_PDU & request)
       m_prackEnabled = prackSupported || prackRequired;
       if (!m_prackEnabled) {
         SIP_PDU response(request, SIP_PDU::Failure_ExtensionRequired);
-        response.GetMIME().SetRequire("100rel");
+        response.GetMIME().SetRequire(PrackFeature);
         response.Send();
         return;
       }
@@ -3400,13 +3402,11 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
     m_responsePackets.push(response);
   }
   else if (m_prackEnabled) {
-    mime.AddRequire("100rel");
+    mime.AddRequire(PrackFeature);
 
     if (m_prackSequenceNumber == 0)
       m_prackSequenceNumber = PRandom::Number(0x40000000); // as per RFC 3262
     mime.SetAt("RSeq", PString(PString::Unsigned, ++m_prackSequenceNumber));
-
-    m_responsePackets.push(response);
   }
 
   switch (m_responsePackets.size()) {
@@ -3419,6 +3419,9 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
       m_responseFailTimer = GetEndPoint().GetAckTimeout();
       break;
   }
+
+  if (m_prackEnabled)
+    m_responsePackets.push(response);
 }
 
 
