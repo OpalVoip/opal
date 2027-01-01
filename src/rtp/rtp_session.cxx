@@ -3795,6 +3795,13 @@ void OpalRTPSession::OnRxDataPacket(OpalMediaTransport &, PBYTEArray data)
   if (data.GetSize() == 1)
     return;
 
+  // RFC 7983: first bytes 0-3 are STUN. ICE normally consumes these, but a
+  // disabled or racing ICE channel can still deliver them here. They are not RTP.
+  if (data[0] <= 3) {
+    PTRACE(4, *this << "ignoring STUN packet on RTP socket, " << data.GetSize() << " bytes");
+    return;
+  }
+
   // Check for single port operation, incoming RTCP on RTP
   RTP_ControlFrame control(data, data.GetSize(), false);
   unsigned type = control.GetPayloadType();
@@ -3804,7 +3811,11 @@ void OpalRTPSession::OnRxDataPacket(OpalMediaTransport &, PBYTEArray data)
   }
   else {
     RTP_DataFrame frame(data);
-    if ((data.GetSize() > RTP_DataFrame::MinHeaderSize && IsEncrypted()) || frame.SetPacketSize(data.GetSize())) {
+    if (frame.GetSize() < RTP_DataFrame::MinHeaderSize || frame.GetVersion() != RTP_DataFrame::ProtocolVersion) {
+      PTRACE(3, *this << "ignoring non-RTP packet, size=" << frame.GetSize()
+             << " version=" << (frame.GetSize() > 0 ? frame.GetVersion() : 0));
+    }
+    else if ((data.GetSize() > RTP_DataFrame::MinHeaderSize && IsEncrypted()) || frame.SetPacketSize(data.GetSize())) {
       if (OnPreReceiveData(frame, PTime()) == e_AbortTransport)
         SessionFailed(e_Data PTRACE_PARAM(, "OnReceiveData abort"));
     }
@@ -3829,6 +3840,11 @@ void OpalRTPSession::OnRxControlPacket(OpalMediaTransport &, PBYTEArray data)
   // Ignore one byte packet, as possibly there to open pinhole
   if (data.GetSize() == 1)
     return;
+
+  if (data[0] <= 3) {
+    PTRACE(4, *this << "ignoring STUN packet on RTCP socket, " << data.GetSize() << " bytes");
+    return;
+  }
 
   RTP_ControlFrame control(data, data.GetSize(), false);
   if (control.IsValid()) {

@@ -813,7 +813,8 @@ OpalRTPSession::SendReceiveStatus OpalSRTPSession::OnReceiveData(RTP_DataFrame &
 
   OPAL_SRTP_TRACE(3, e_Receiver, e_Data, ssrc, 2, "unprotected RTP packet: " << frame.GetPacketSize() << "->" << len);
 
-  frame.SetPacketSize(len); // Do sanity checks now after len adjusted in srtp_unprotect
+  if (!frame.SetPacketSize(len)) // Do sanity checks now after len adjusted in srtp_unprotect
+    return e_IgnorePacket;
 
   return OpalRTPSession::OnReceiveData(frame, rxType, now);
 }

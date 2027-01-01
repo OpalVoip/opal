@@ -87,30 +87,51 @@ RTP_DataFrame::RTP_DataFrame(const PBYTEArray & data)
 
 bool RTP_DataFrame::SetPacketSize(PINDEX sz)
 {
-  if (sz < RTP_DataFrame::MinHeaderSize) {
+  m_payloadSize = m_paddingSize = 0;
+  m_headerSize = MinHeaderSize;
+
+  PINDEX available = std::min(sz, GetSize());
+  if (available < RTP_DataFrame::MinHeaderSize) {
     PTRACE(2, "RTP\tInvalid RTP packet, "
-              "smaller than minimum header size, " << sz << " < " << RTP_DataFrame::MinHeaderSize);
-    m_payloadSize = m_paddingSize = 0;
+              "smaller than minimum header size, " << available << " < " << RTP_DataFrame::MinHeaderSize);
     return false;
   }
 
   m_headerSize = MinHeaderSize + 4*GetContribSrcCount();
+  if (available < m_headerSize) {
+    PTRACE(2, "RTP\tInvalid RTP packet, "
+              "smaller than indicated CSRC header size, " << available << " < " << m_headerSize << ": "
+           << PHexDump(GetPointer(), std::min(available, (PINDEX)16)));
+    m_headerSize = MinHeaderSize;
+    return false;
+  }
 
   if (HasExtensions()) {
+    // The extension header is four bytes. GetAs asserts when they are absent,
+    // and that assert aborts the process. A short packet with the extension
+    // bit set is not RTP we can parse.
+    if (available < m_headerSize + 4) {
+      PTRACE(2, "RTP\tInvalid RTP packet, truncated header extension, "
+                "size=" << available << ", header=" << m_headerSize << ": "
+             << PHexDump(GetPointer(), std::min(available, (PINDEX)16)));
+      m_headerSize = MinHeaderSize;
+      return false;
+    }
+
     PINDEX dwordsSansHeader = GetAs<PUInt16b>(m_headerSize + 2);
     m_headerSize += (dwordsSansHeader + 1)*4;
   }
 
-  if (sz < m_headerSize) {
+  if (available < m_headerSize) {
     PTRACE(2, "RTP\tInvalid RTP packet, "
-              "smaller than indicated header size, " << sz << " < " << m_headerSize << ": "
-           << PHexDump(GetPointer(), std::min(sz, (PINDEX)16)));
-    m_payloadSize = m_paddingSize = 0;
+              "smaller than indicated header size, " << available << " < " << m_headerSize << ": "
+           << PHexDump(GetPointer(), std::min(available, (PINDEX)16)));
+    m_headerSize = MinHeaderSize;
     return false;
   }
 
   if (!GetPadding()) {
-    m_payloadSize = sz - m_headerSize;
+    m_payloadSize = available - m_headerSize;
     return true;
   }
 
@@ -119,15 +140,15 @@ bool RTP_DataFrame::SetPacketSize(PINDEX sz)
      the indicating padding size is not larger than the payload itself. Not
      100% accurate, but you do whatever you can.
    */
-  m_paddingSize = GetAt(sz-1) & 0xff;
-  if (m_headerSize + m_paddingSize > sz) {
+  m_paddingSize = GetAt(available-1) & 0xff;
+  if (m_headerSize + m_paddingSize > available) {
     PTRACE(2, "RTP\tInvalid RTP packet, padding indicated but not enough data, "
-              "size=" << sz << ", pad=" << m_paddingSize << ", header=" << m_headerSize << ": "
-           << PHexDump(GetPointer(), std::min(sz, (PINDEX)16)));
+              "size=" << available << ", pad=" << m_paddingSize << ", header=" << m_headerSize << ": "
+           << PHexDump(GetPointer(), std::min(available, (PINDEX)16)));
     m_paddingSize = 0;
   }
 
-  m_payloadSize = sz - m_headerSize - m_paddingSize;
+  m_payloadSize = available - m_headerSize - m_paddingSize;
   return true;
 }
 
@@ -242,10 +263,16 @@ BYTE * RTP_DataFrame::GetHeaderExtension(unsigned & id, PINDEX & length, int idx
   if (!HasExtensions())
     return NULL;
 
-  BYTE * ptr = const_cast<BYTE *>(GetPointer() + MinHeaderSize + 4*GetContribSrcCount());
+  PINDEX extOffset = MinHeaderSize + 4*GetContribSrcCount();
+  if (GetSize() < extOffset + 4 || GetPacketSize() < extOffset + 4)
+    return NULL;
+
+  BYTE * ptr = const_cast<BYTE *>(GetPointer() + extOffset);
   id = *(PUInt16b *)ptr;
   int extensionSize = *(PUInt16b *)(ptr += 2) * 4;
   ptr += 2;
+  if (GetSize() < extOffset + 4 + extensionSize || GetPacketSize() < extOffset + 4 + extensionSize)
+    return NULL;
 
   if (idx < 0) {
     // RFC 3550 format
@@ -315,10 +342,16 @@ BYTE * RTP_DataFrame::GetHeaderExtension(HeaderExtensionType type, unsigned idTo
     type = RFC5285_TwoByte;
   }
 
-  BYTE * ptr = const_cast<BYTE *>(GetPointer() + MinHeaderSize + 4*GetContribSrcCount());
+  PINDEX extOffset = MinHeaderSize + 4*GetContribSrcCount();
+  if (GetSize() < extOffset + 4 || GetPacketSize() < extOffset + 4)
+    return NULL;
+
+  BYTE * ptr = const_cast<BYTE *>(GetPointer() + extOffset);
   unsigned idPresent = *(PUInt16b *)ptr;
   PINDEX extensionSize = *(PUInt16b *)(ptr += 2) * 4;
   ptr += 2;
+  if (GetSize() < extOffset + 4 + extensionSize || GetPacketSize() < extOffset + 4 + extensionSize)
+    return NULL;
 
   switch (type) {
     case RFC3550 :

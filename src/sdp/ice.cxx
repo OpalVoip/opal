@@ -216,6 +216,11 @@ bool OpalICEMediaTransport::IsEstablished() const
 
 bool OpalICEMediaTransport::InternalRxData(SubChannels subchannel, const PBYTEArray & data)
 {
+  // STUN is handled in ICEChannel::Read. If a packet still arrives here it
+  // must not be delivered to the RTP session.
+  if (!data.IsEmpty() && data[0] <= 3)
+    return false;
+
   ChecklistState state;
   {
     P_INSTRUMENTED_LOCK_READ_ONLY(return false);
@@ -709,8 +714,15 @@ bool OpalICEMediaTransport::ICEChannel::HandleICE(const void * data, PINDEX leng
   if (!lock.IsLocked())
     return false;
 
-  if (m_state == e_Disabled)
-    return true;
+  if (length < 1)
+    return false;
+
+  const BYTE * byteData = static_cast<const BYTE *>(data);
+
+  if (m_state == e_Disabled) {
+    // ICE is off, but STUN on this socket is still not RTP.
+    return byteData[0] > 3;
+  }
 
   if (!m_owner.m_localLite)
     return HandleICEFull(data, length);
@@ -723,7 +735,6 @@ bool OpalICEMediaTransport::ICEChannel::HandleICE(const void * data, PINDEX leng
   socket->GetLastReceiveAddress(ap);
 
   // Demultiplex based on https://tools.ietf.org/html/rfc7983
-  const BYTE *byteData = static_cast<const BYTE*>(data);
   if (byteData[0] > 3) {
     /* As per https://tools.ietf.org/html/rfc5245#section-11.2, receiving media
        is not dependent on having a selected candidate pair; that only applies to
@@ -1253,11 +1264,11 @@ void OpalICEMediaTransport::SendOneCheck()
     if (pair.local.m_type == PNatCandidate::RelayType)
       socket->SetSendAddress(pair.remote.m_baseTransportAddress);
 
-    const BYTE * existingId = NULL;
+    PBYTEArray existingId;
     if (pair.state == OpalICEAgent::InProgress && pair.transactionId.GetSize() >= 12)
-      existingId = pair.transactionId.GetPointer();
+      existingId = pair.transactionId;
 
-    PSTUNMessage request(PSTUNMessage::BindingRequest, existingId);
+    PSTUNMessage request(PSTUNMessage::BindingRequest, existingId.IsEmpty() ? NULL : existingId.GetPointer());
     PSTUNIcePriority priority;
     priority.m_priority = pair.local.m_priority;
     request.AddAttribute(priority);
