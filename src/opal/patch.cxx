@@ -665,8 +665,13 @@ bool OpalMediaPatch::OnStartMediaPatch()
   for (PList<Sink>::iterator s = m_sinks.begin(); s != m_sinks.end(); ++s)
     s->m_stream->OnStartMediaPatch();
 
-  if (m_source.IsSynchronous())
+  if (m_source.IsSynchronous()) {
+    /* The source session may not have been open when the sink was added, so
+       the jitter buffer could not be disabled then. Left on with an
+       asynchronous sink, nothing paces it and it discards most packets. */
+    EnableJitterBuffer();
     return false;
+  }
 
   return EnableJitterBuffer();
 }
