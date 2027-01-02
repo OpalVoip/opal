@@ -6050,6 +6050,10 @@ void OptionsDialog::TestVideoThreadMain()
   PVideoDevice::OpenArgs displayArgs;
   displayArgs.deviceName = psprintf(VIDEO_WINDOW_DEVICE" TITLE=\"Video Test\" X=%i Y=%i",
                                     m_manager.m_videoWindowInfo[1][0].x, m_manager.m_videoWindowInfo[1][0].y);
+#if !VIDEO_WINDOW_AUTO_DELETE
+  // Keep the test window in front of this modal dialog
+  displayArgs.deviceName += PSTRSTRM(" PARENT=" << (PUInt64)(P_INT_PTR)static_cast<wxWindow *>(this));
+#endif
   displayArgs.width = grabberArgs.width;
   displayArgs.height = grabberArgs.height;
 
