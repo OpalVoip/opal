@@ -512,14 +512,14 @@ class H264_Encoder : public H264_EncoderBase
             }
 
             m_encapsulation.Reset();
-            m_encapsulation.Allocate(numberOfNALUs);
+            m_encapsulation.AllocateNALUs(numberOfNALUs);
             m_encapsulation.SetTimestamp(from.GetTimestamp());
 
             m_quality = -1;
             for (int layer = 0; layer < bitstream.iLayerNum; ++layer) {
               for (int nalu = 0; nalu < bitstream.sLayerInfo[layer].iNalCount; ++nalu) {
                 size_t len = bitstream.sLayerInfo[layer].pNalLengthInByte[nalu];
-                m_encapsulation.AddNALU(bitstream.sLayerInfo[layer].pBsBuf[4], len, bitstream.sLayerInfo[layer].pBsBuf);
+                m_encapsulation.AddNALU(bitstream.sLayerInfo[layer].pBsBuf[4]&0x1f, len, bitstream.sLayerInfo[layer].pBsBuf);
                 bitstream.sLayerInfo[layer].pBsBuf += len;
                 if (bitstream.sLayerInfo[layer].uiQualityId > 0 && m_quality < bitstream.sLayerInfo[layer].uiQualityId)
                   m_quality = bitstream.sLayerInfo[layer].uiQualityId;

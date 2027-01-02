@@ -67,9 +67,10 @@ bool H264Frame::Reset(size_t len)
 }
 
 
-void H264Frame::Allocate(uint32_t numberOfNALs)
+void H264Frame::AllocateNALUs(uint32_t numberOfNALUs)
 {
-  m_NALs.resize(numberOfNALs);
+  if (numberOfNALUs >= m_NALs.size())
+    m_NALs.resize(numberOfNALUs);
 }
 
 
@@ -120,15 +121,10 @@ bool H264Frame::Append(const uint8_t * data, size_t len)
 
 bool H264Frame::AddNALU(uint8_t type, size_t length, const uint8_t * payload)
 {
-  if (m_numberOfNALsInFrame + 1 >= m_NALs.size())
-    m_NALs.resize(m_numberOfNALsInFrame + 1);
-
-  m_NALs[m_numberOfNALsInFrame].type = type;
-  m_NALs[m_numberOfNALsInFrame].length = (uint32_t)length;
-  m_NALs[m_numberOfNALsInFrame].offset = (uint32_t)m_length;
-  ++m_numberOfNALsInFrame;
+  size_t offset = m_length;
 
   if (payload != NULL) {
+    SkipStartCode(payload, length);
     if (!OpalPluginFrame::Append(payload, length))
       return false;
 
@@ -136,11 +132,19 @@ bool H264Frame::AddNALU(uint8_t type, size_t length, const uint8_t * payload)
       SetSPS(payload+1);
   }
 
+  if (m_numberOfNALsInFrame + 1 >= m_NALs.size())
+    m_NALs.resize(m_numberOfNALsInFrame + 1);
+
+  m_NALs[m_numberOfNALsInFrame].type = type;
+  m_NALs[m_numberOfNALsInFrame].length = (uint32_t)length;
+  m_NALs[m_numberOfNALsInFrame].offset = (uint32_t)offset;
+  ++m_numberOfNALsInFrame;
+
   return true;
 }
 
 
-bool H264Frame::GetPacket(PluginCodec_RTP & frame, unsigned int & flags)
+bool H264Frame::GetPacket(PluginCodec_RTP & frame, unsigned & flags)
 {
   if (m_currentNAL >= m_numberOfNALsInFrame) 
     return false;
