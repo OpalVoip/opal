@@ -3627,13 +3627,12 @@ PBoolean MyManager::CreateVideoOutputDevice(const OpalConnection & connection,
                                             PBoolean & autoDelete)
 {
   unsigned openChannelCount = 0;
-  PSafeArray<OpalMediaStream> mediaStreams = connection.GetMediaStreams();
-  for (PSafeArray<OpalMediaStream>::iterator it = mediaStreams.begin(); it != mediaStreams.end(); ++it) {
-    if (it->IsSource() == preview)
+  for (const auto & it : connection.GetMediaStreams()) {
+    if (it.IsSource() == preview)
       ++openChannelCount;
   }
 
-  if (preview && !(openChannelCount > 0 ? m_SecondaryVideoGrabPreview : m_VideoGrabPreview))
+  if (preview && !(openChannelCount > 1 ? m_SecondaryVideoGrabPreview : m_VideoGrabPreview))
     return false;
 
   OpalVideoFormat::ContentRole role = mediaFormat.GetOptionEnum(OpalVideoFormat::ContentRoleOption(), OpalVideoFormat::eNoRole);
