@@ -1267,7 +1267,7 @@ bool MyManager::Initialise(bool startMinimised)
   if (videoArgs.rate == 0)
     videoArgs.rate = 15;
   config->Read(VideoFlipLocalKey, &videoArgs.flip);
-  SetVideoInputDevice(videoArgs);
+  pcssEP->SetVideoGrabberDevice(videoArgs);
   m_SecondaryVideoGrabber = videoArgs;
 
   if (config->Read(VideoWatermarkDeviceKey, &str))
@@ -3411,7 +3411,7 @@ void MyManager::OnStartVideo(wxCommandEvent & /*event*/)
       return;
 
     args.deviceName = dlg.m_device.p_str();
-    SetVideoInputDevice(args);
+    pcssEP->SetVideoGrabberDevice(args);
     m_VideoGrabPreview = dlg.m_preview;
   }
 
@@ -5277,7 +5277,7 @@ bool OptionsDialog::TransferDataFromWindow()
   SAVE_FIELD(VideoGrabFrameRate, videoDevice.rate = );
   SAVE_FIELD(VideoGrabFrameSize, m_manager.m_VideoGrabFrameSize = );
   SAVE_FIELD(VideoFlipLocal, videoDevice.flip = );
-  m_manager.SetVideoInputDevice(videoDevice);
+  m_manager.GetPCSSEP().SetVideoGrabberDevice(videoDevice);
 
   SAVE_FIELD(VideoWatermarkDevice, m_manager.m_VideoWatermarkDevice = MediaDeviceNameFromScreen);
 
