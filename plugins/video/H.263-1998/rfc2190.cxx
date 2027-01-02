@@ -31,18 +31,6 @@
 const unsigned char PSC[3]      = { 0x00, 0x00, 0x80 };
 const unsigned char PSC_Mask[3] = { 0xff, 0xff, 0xfc };
 
-static int MacroblocksPerGOBTable[] = {
-    -1,  // forbidden
-       (96 / 16) * (128 / 16),  // sub-QCIF
-     (144 / 16) *  (176 / 16),  //  QCIF = 99
-     (288 / 16) *  (352 / 16),  //  CIF  = 396
-     (576 / 32) *  (704 / 32),  //  4CIF = 396
-    (1408 / 64) * (1152 / 64),  //  16CIF = 396
-    -1,  // Reserved
-    -1   // extended
-};
-
-
 static size_t FindByteAlignedCode(const unsigned char * base, size_t len, const unsigned char * code, const unsigned char * mask, size_t codeLen)
 {
   const unsigned char * ptr = base;
@@ -135,10 +123,7 @@ RFC2190Packetizer::RFC2190Packetizer()
   , annexG(0)
   , pQuant(0)
   , cpm(0)
-  , macroblocksPerGOB(0)
-  , fragPtr(NULL)
-  , m_currentMB(0)
-  , m_currentBytes(0)
+  , currFrag(0)
 {
 }
 
@@ -153,6 +138,9 @@ bool RFC2190Packetizer::Reset(size_t len)
 {
   if (!OpalPluginFrame::Reset(len))
     return false;
+
+  fragments.clear();
+  currFrag = 0;
 
   // make sure data is at least long enough to contain PSC, TR & minimum PTYPE, PQUANT and CPM
   if (len < 7)
@@ -185,8 +173,7 @@ bool RFC2190Packetizer::Reset(size_t len)
   //     4
   // ...X XX..
   m_frameSize = (m_buffer[4] >> 2) & 0x7;
-  macroblocksPerGOB = MacroblocksPerGOBTable[m_frameSize];
-  if (macroblocksPerGOB == -1)
+  if (m_frameSize < 1 || m_frameSize > 5) // Only sub-QCIF to 16CIF
     return false;
 
   // get I-frame flag
@@ -236,36 +223,6 @@ PTRACE(5, "RFC2190", "size=" << len
        << ",G=" << annexG
        << ",PQUANT=" << pQuant);
 
-  // split fragments longer than the maximum
-  FragmentListType::iterator r;
-  for (r = fragments.begin(); r != fragments.end(); ++r) {
-    while (r->length > m_maxPayloadSize) {
-      PTRACE(5, "RFC2190", "Splitting packet: len=" << r->length);
-
-      size_t oldLen = r->length;
-      size_t newLen = m_maxPayloadSize;
-      if ((oldLen - newLen) < m_maxPayloadSize)
-        newLen = oldLen / 2;
-      fragment oldFrag = *r;
-      r = fragments.erase(r);
-
-      fragment frag;
-      frag.length = newLen;
-      frag.mbNum  = oldFrag.mbNum;
-      r = fragments.insert(r, frag);
-
-      frag.length = oldLen - newLen;
-      frag.mbNum  = oldFrag.mbNum;
-      r = fragments.insert(r, frag);
-      // for loop will move r to next entry
-    }
-  }
-
-  // reset pointers to start of fragments
-  currFrag = fragments.begin();
-  fragPtr = m_buffer;
-
-  PTRACE(5, "RFC2190", "Total fragments: " << fragments.size());
   return true;
 }
 
@@ -276,99 +233,158 @@ bool RFC2190Packetizer::AddPacket(const PluginCodec_RTP &, unsigned &)
 }
 
 
+static bool IsStartCode(const unsigned char * ptr, size_t len)
+{
+  // Picture or GOB start code: 16 zero bits followed by a one
+  return len >= 3 && ptr[0] == 0x00 && ptr[1] == 0x00 && (ptr[2] & 0x80) != 0;
+}
+
+
+static unsigned MBInfoBitOffset(const uint8_t * info)
+{
+  return info[0] | (info[1] << 8) | (info[2] << 16) | ((unsigned)info[3] << 24);
+}
+
+
+bool RFC2190Packetizer::FinishEncoding(const uint8_t * mbInfo, size_t mbInfoSize)
+{
+  if (!Reset(m_length))
+    return false;
+
+  size_t infoCount = mbInfo != NULL ? mbInfoSize/12 : 0;
+  size_t infoIndex = 0;
+
+  fragment frag;
+  memset(&frag, 0, sizeof(frag));
+  frag.quant = pQuant;
+
+  while (frag.offset < m_length) {
+    size_t remaining = m_length - frag.offset;
+    frag.modeA = frag.sBit == 0 && IsStartCode(m_buffer + frag.offset, remaining);
+    frag.length = remaining;
+    frag.eBit = 0;
+
+    fragment next = frag;
+
+    if (remaining > m_maxPayloadSize) {
+      // Prefer to split just before the last start code that fits.
+      size_t split = 0;
+      for (size_t i = m_maxPayloadSize; i > 2; --i) {
+        if (IsStartCode(m_buffer + frag.offset + i, remaining - i)) {
+          split = i;
+          break;
+        }
+      }
+
+      if (split > 0) {
+        frag.length = split;
+        next.sBit = 0;
+      }
+      else {
+        // Otherwise split at the last macroblock boundary that fits.
+        const uint8_t * chosen = NULL;
+        while (infoIndex < infoCount) {
+          const uint8_t * info = mbInfo + infoIndex*12;
+          size_t bit = MBInfoBitOffset(info);
+          if ((bit + 7)/8 > frag.offset + m_maxPayloadSize)
+            break;
+          if (bit/8 > frag.offset)
+            chosen = info;
+          ++infoIndex;
+        }
+
+        if (chosen != NULL) {
+          size_t bit = MBInfoBitOffset(chosen);
+          frag.length = (bit + 7)/8 - frag.offset;
+          next.sBit = bit & 7;
+          frag.eBit = next.sBit != 0 ? 8 - next.sBit : 0;
+          next.quant = chosen[4] & 0x1f;
+          next.gobn = chosen[5] & 0x1f;
+          next.mba = (chosen[6] | (chosen[7] << 8)) & 0x1ff;
+          memcpy(next.mv, chosen + 8, sizeof(next.mv));
+        }
+        else {
+          PTRACE(3, "RFC2190", "No macroblock boundary available, splitting arbitrarily");
+          frag.length = m_maxPayloadSize;
+          next.sBit = 0;
+        }
+      }
+    }
+
+    fragments.push_back(frag);
+
+    // A byte shared across a bit boundary goes in both packets
+    next.offset = frag.offset + frag.length - (frag.eBit != 0 ? 1 : 0);
+    frag = next;
+  }
+
+  PTRACE(5, "RFC2190", "Total fragments: " << fragments.size());
+  return true;
+}
+
+
 bool RFC2190Packetizer::GetPacket(PluginCodec_RTP & outputFrame, unsigned int & flags)
 {
   outputFrame.SetPayloadSize(0);
-  if (fragments.empty() || currFrag == fragments.end()) {
-    m_currentMB = 0;
-    m_currentBytes = 0;
-    fragments.resize(0);
+  if (currFrag >= fragments.size())
     return false;
-  }
-      
-  fragment frag = *currFrag++;
 
-  // if this fragment starts with a GBSC, then output as Mode A else output as Mode B
-  bool modeA = ((frag.length >= 3) &&
-                (fragPtr[0] == 0x00) &&
-                (fragPtr[1] == 0x00) &&
-                ((fragPtr[2] & 0x80) == 0x80));
+  const fragment & frag = fragments[currFrag++];
 
   // offset of the data
-  size_t headerSize = modeA ? 4 : 8;
+  size_t headerSize = frag.modeA ? 4 : 8;
 
   // make sure RTP storage is sufficient
   size_t payloadRequired = headerSize + frag.length;
+  size_t length = frag.length;
   if (!outputFrame.SetPayloadSize(payloadRequired)) {
     size_t payloadRemaining = outputFrame.GetMaxSize() - outputFrame.GetHeaderSize();
     PTRACE(2, "RFC2190", "Possible truncation of packet: " << payloadRequired << " > " << payloadRemaining);
-    frag.length = payloadRemaining - headerSize;
+    outputFrame.SetPayloadSize(payloadRemaining);
+    length = payloadRemaining - headerSize;
   }
 
   // get ptr to payload that is about to be created
   unsigned char * ptr = outputFrame.GetPayloadPtr();
 
-  int sBit = 0;
-  int eBit = 0;
-  if (modeA) {
-    ptr[0] = (unsigned char)(((sBit & 7) << 3) | (eBit & 7));
+  unsigned char bits = (unsigned char)(((frag.sBit & 7) << 3) | (frag.eBit & 7));
+  if (frag.modeA) {
+    ptr[0] = bits;
     ptr[1] = (unsigned char)((m_frameSize << 5) | (m_isIFrame ? 0 : 0x10) | (annexD ? 0x08 : 0) | (annexE ? 0x04 : 0) | (annexF ? 0x02 : 0));
-    ptr[2] = ptr[3] = 0;
+    ptr[2] = 0;
+    ptr[3] = (unsigned char)TR;
   }
   else
   {
     // create the Mode B header
-    int gobn = frag.mbNum / macroblocksPerGOB;
-    int mba  = frag.mbNum % macroblocksPerGOB;
-    ptr[0] = (unsigned char)(0x80 | ((sBit & 7) << 3) | (eBit & 7));
-    ptr[1] = (unsigned char)(m_frameSize << 5);
-    ptr[2] = (unsigned char)(((gobn << 3) & 0xf8) | ((mba >> 6) & 0x7));
-    ptr[3] = (unsigned char)((mba << 2) & 0xfc);
-    ptr[4] = (m_isIFrame ? 0 : 0x80) | (annexD ? 0x40 : 0) | (annexE ? 0x20 : 0) | (annexF ? 0x010: 0);
-    ptr[5] = ptr[6] = ptr[7] = 0;
+    ptr[0] = (unsigned char)(0x80 | bits);
+    ptr[1] = (unsigned char)((m_frameSize << 5) | frag.quant);
+    ptr[2] = (unsigned char)(((frag.gobn << 3) & 0xf8) | ((frag.mba >> 6) & 0x7));
+    ptr[3] = (unsigned char)((frag.mba << 2) & 0xfc);
+    unsigned mv = ((frag.mv[0] & 0x7f) << 21) | ((frag.mv[1] & 0x7f) << 14) |
+                  ((frag.mv[2] & 0x7f) << 7)  |  (frag.mv[3] & 0x7f);
+    ptr[4] = (unsigned char)((m_isIFrame ? 0 : 0x80) | (annexD ? 0x40 : 0) | (annexE ? 0x20 : 0) | (annexF ? 0x10 : 0) | (mv >> 24));
+    ptr[5] = (unsigned char)(mv >> 16);
+    ptr[6] = (unsigned char)(mv >> 8);
+    ptr[7] = (unsigned char)mv;
   }
 
   // copy the data
-  memcpy(ptr + headerSize, fragPtr, frag.length);
+  memcpy(ptr + headerSize, m_buffer + frag.offset, length);
 
-  fragPtr += frag.length;
+  // Clear the ignored bits of bytes shared with neighbouring packets
+  if (frag.sBit != 0)
+    ptr[headerSize] &= 0xff >> frag.sBit;
+  if (frag.eBit != 0)
+    ptr[headerSize + length - 1] &= (0xff << frag.eBit) & 0xff;
 
   // set marker bit
-  if (currFrag == fragments.end()) {
+  if (currFrag == fragments.size()) {
     flags |= PluginCodec_ReturnCoderLastFrame;
     outputFrame.SetMarker(1);
   }
 
   return true;
-}
-
-
-void RFC2190Packetizer::RTPCallBack(void * data, int size, int mbCount)
-{
-  PTRACE(5, "RFC2190", "Adding fragment: size=" << size << ", mb=" << mbCount);
-
-  // sometimes, FFmpeg encodes the same frame multiple times
-  // we need to detect this in order to avoid duplicating the encoded data
-  if (data == m_buffer) {
-    m_currentMB = 0;
-    m_currentBytes = 0;
-    fragments.resize(0);
-  }
-
-  // add the fragment to the list
-  fragment frag;
-
-  frag.length = size;
-  m_currentBytes += size;
-
-#if LIBAVCODEC_VERSION_INT < AV_VERSION_INT(60, 0, 0)
-    frag.mbNum  = m_currentMB;
-    m_currentMB += mbCount;
-#else
-    frag.mbNum = mbCount;
-#endif
-
-  fragments.push_back(frag);
 }
 
 

@@ -94,7 +94,8 @@ bool OpalPluginFrame::Reset(size_t len)
 }
 
 
-void OpalPluginFrame::RTPCallBack(void *, int, int)
+bool OpalPluginFrame::FinishEncoding(const uint8_t *, size_t)
 {
+  return true;
 }
 

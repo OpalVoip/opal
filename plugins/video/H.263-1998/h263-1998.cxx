@@ -412,11 +412,13 @@ static void RFC2429Dump(std::ostream & trace, const PluginCodec_RTP & rtp)
 class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCodec
 {
   typedef PluginVideoEncoder<MY_CODEC> BaseClass;
+  bool m_reopen;
 
   public:
     H263_Base_Encoder(const PluginCodec_Definition * defn, const char * prefix, OpalPluginFrame * packetizer)
       : BaseClass(defn)
       , FFMPEGCodec(prefix, packetizer)
+      , m_reopen(false)
     { 
       PTRACE(4, m_prefix, "Created encoder");
     }
@@ -476,18 +478,13 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
         return SetOptionsInt("aiv", value, m_optionsSame);
 #endif
 
-      // rtp_payload_size was removed in lavc 59; use the mb_info private option.
-#if LIBAVCODEC_VERSION_INT < AV_VERSION_INT(59, 0, 0)
-      m_context->rtp_payload_size = (int)m_fullFrame->GetMaxPayloadSize(); // Might be adjusted to smaller value
-#else
-      av_dict_set_int(&m_options, "mb_info", m_fullFrame->GetMaxPayloadSize(), 0);
-#endif
-
       if (strcasecmp(option, PLUGINCODEC_MEDIA_PACKETIZATION) == 0 ||
           strcasecmp(option, PLUGINCODEC_MEDIA_PACKETIZATIONS) == 0) {
         if (strstr(value, m_fullFrame->GetName()) == NULL) {
           PTRACE(4, m_prefix, "Packetisation changed to " << value);
           delete m_fullFrame;
+          m_reopen = true; // Force a reopen so the new packetizer is set up
+          m_optionsSame = false;
           if (STRCMPI(value, "RFC2429") == 0)
             m_fullFrame = new RFC2429Frame;
           else
@@ -500,15 +497,42 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
     }
 
 
-    virtual void ClampResolution()
+    void ClampResolution()
     {
+      // RFC 2190 and the baseline H.263 encoder only support standard sizes.
+      if (m_codec->id != AV_CODEC_ID_H263)
+        return;
+
+      int i;
+      for (i = 0; i < StandardResolution::Count; i++) {
+        if (m_width == StandardResolutions[i].width && m_height == StandardResolutions[i].height)
+          return;
+        if (m_width < StandardResolutions[i].width || m_height < StandardResolutions[i].height)
+          break;
+      }
+      if (i > 0)
+        --i;
+      m_width = StandardResolutions[i].width;
+      m_height = StandardResolutions[i].height;
+    }
+
+
+    /// Get options that are "active" and may be different from the last SetOptions() call.
+    virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
+    {
+      if (!BaseClass::GetActiveOptions(options))
+        return false;
+
+      if (m_codec->id == AV_CODEC_ID_H263) {
+        options.SetUnsigned(this->m_width,  PLUGINCODEC_OPTION_FRAME_WIDTH);
+        options.SetUnsigned(this->m_height, PLUGINCODEC_OPTION_FRAME_HEIGHT);
+      }
+      return true;
     }
 
 
     virtual bool OnChangedOptions() override
     {
-      ClampResolution();
-
       PTRACE(4, m_prefix, "Packetization is " << m_fullFrame->GetName());
 
 #if LIBAVCODEC_VERSION_INT < AV_VERSION_INT(60, 0, 0)
@@ -534,7 +558,39 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
 #endif
 #endif // LIBAVCODEC_VERSION_INT < AV_VERSION_INT(60, 0, 0)
 
-      return SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod);
+      if (m_reopen) {
+        m_reopen = false;
+        CloseCodec();
+        avcodec_free_context(&m_context);
+
+        // The H.263+ encoder always writes PLUSPTYPE, which RFC 2190 cannot carry.
+        AVCodecID id = strcmp(m_fullFrame->GetName(), "RFC2429") == 0 ? AV_CODEC_ID_H263P : AV_CODEC_ID_H263;
+        const AVCodec * codec = avcodec_find_encoder(id);
+        if (codec == NULL)
+          return false;
+        m_codec = codec;
+      }
+
+      ClampResolution();
+
+      // SetEncoderOptions() reopens an encoder that is already open, but
+      // leaves the first open to us.
+      return SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod) &&
+             (m_open || OpenCodec());
+    }
+
+
+    virtual bool OpenCodec() override
+    {
+      // Ask for macroblock boundaries so RFC 2190 can split frames cleanly.
+      // avcodec_open2() consumes m_options, so keep a copy for later reopens.
+      av_dict_set_int(&m_options, "mb_info", (int64_t)m_fullFrame->GetMaxPayloadSize()/2, 0);
+      AVDictionary * saved = NULL;
+      av_dict_copy(&saved, m_options, 0);
+      bool opened = FFMPEGCodec::OpenCodec();
+      av_dict_free(&m_options);
+      m_options = saved;
+      return opened;
     }
 
 
@@ -605,34 +661,6 @@ class H263_RFC2190_Encoder : public H263_Base_Encoder
     #endif
 
       return true;
-    }
-
-
-    /// Get options that are "active" and may be different from the last SetOptions() call.
-    virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
-    {
-      if (!H263_Base_Encoder::GetActiveOptions(options))
-        return false;
-
-      options.SetUnsigned(this->m_width,  PLUGINCODEC_OPTION_FRAME_WIDTH);
-      options.SetUnsigned(this->m_height, PLUGINCODEC_OPTION_FRAME_HEIGHT);
-      return true;
-    }
-
-
-    virtual void ClampResolution() override
-    {
-      int i;
-      for (i = 0; i < StandardResolution::Count; i++) {
-        if (m_width == StandardResolutions[i].width && m_height == StandardResolutions[i].height)
-          return;
-        if (m_width < StandardResolutions[i].width || m_height < StandardResolutions[i].height)
-          break;
-      }
-      if (i > 0)
-        --i;
-      m_width = StandardResolutions[i].width;
-      m_height = StandardResolutions[i].height;
     }
 };
 

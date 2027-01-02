@@ -62,7 +62,6 @@
 
 
 // Needed C++ headers
-#include <deque>
 #include <vector>
 #include <algorithm>
 
@@ -253,8 +252,6 @@ static MPEG4_PluginMediaFormat const MyMediaFormatInfo;
 class MPEG4_EncodedFrame : public OpalPluginFrame
 {
   protected:
-    // packet sizes generating in RtpCallback
-    deque<size_t> m_packetSizes;
     size_t m_fragmentationOffset;
 
   public:
@@ -264,31 +261,34 @@ class MPEG4_EncodedFrame : public OpalPluginFrame
     }
 
 
+    virtual bool Reset(size_t len = 0) override
+    {
+      m_fragmentationOffset = 0;
+      return OpalPluginFrame::Reset(len);
+    }
+
+
     virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override
     {
-      if (m_packetSizes.empty()) {
-        m_fragmentationOffset = 0;
+      if (m_fragmentationOffset >= m_length)
         return false;
+
+      // RFC 3016 carries the elementary stream as is, split to fit.
+      size_t remaining = m_length - m_fragmentationOffset;
+      size_t payloadSize = std::min(remaining, m_maxPayloadSize);
+      if (!rtp.SetPayloadSize(payloadSize)) {
+        payloadSize = rtp.GetMaxSize()-rtp.GetHeaderSize();
+        rtp.SetPayloadSize(payloadSize);
       }
-
-      if (!rtp.SetPayloadSize(std::min(m_packetSizes.front(), m_maxPayloadSize)))
-        rtp.SetPayloadSize(rtp.GetMaxSize()-rtp.GetHeaderSize());
-      size_t payloadSize = rtp.GetPayloadSize();
-
-      // Remove, or adjust the current packet size
-      if (payloadSize == m_packetSizes.front())
-        m_packetSizes.pop_front();
-      else
-        m_packetSizes.front() -= payloadSize;
 
       // Copy the encoded data from the buffer into the outgoign RTP 
       memcpy(rtp.GetPayloadPtr(), GetBuffer()+m_fragmentationOffset, payloadSize);
       m_fragmentationOffset += payloadSize;
 
-      // If there are no more packet sizes left, we've reached the last packet
+      // If there is no data left, we've reached the last packet
       // for the frame, set the marker bit and flags
-      if (m_packetSizes.empty()) {
-       rtp.SetMarker(true);
+      if (m_fragmentationOffset >= m_length) {
+        rtp.SetMarker(true);
         flags |= PluginCodec_ReturnCoderLastFrame;
       }
 
@@ -327,12 +327,6 @@ class MPEG4_EncodedFrame : public OpalPluginFrame
       }
 
       return false;
-    }
-
-
-    virtual void RTPCallBack(void *, int size, int) override
-    {
-      m_packetSizes.push_back(size);
     }
 };
 
@@ -381,17 +375,25 @@ class MPEG4_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCodec
 
     virtual bool OnChangedOptions() override
     {
-      CloseCodec();
+      // SetEncoderOptions() reopens an encoder that is already open, but
+      // leaves the first open to us.
+      return SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod) &&
+             (m_open || OpenCodec());
+    }
 
-      if (!SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod))
-        return false;
+
+    virtual bool OpenCodec() override
+    {
+      // MPEG-4 limits the time base denominator to 16 bits.
+      av_reduce(&m_context->time_base.num, &m_context->time_base.den,
+                m_context->time_base.num, m_context->time_base.den, 65535);
 
       m_context->max_b_frames = 0; /*don't use b frames*/
       m_context->flags |= AV_CODEC_FLAG_AC_PRED
                        | AV_CODEC_FLAG_4MV
                        | AV_CODEC_FLAG_LOOP_FILTER;
 
-      return OpenCodec();
+      return FFMPEGCodec::OpenCodec();
     }
 
 

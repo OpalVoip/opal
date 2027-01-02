@@ -555,7 +555,10 @@ bool FFMPEGCodec::EncodeVideoPacket(const PluginCodec_RTP & in, PluginCodec_RTP 
   )
     flags |= PluginCodec_ReturnCoderIFrame;
 
-  m_fullFrame->GetPacket(out, flags);
+  // A mode-0 packetiser refuses a NAL larger than the payload and leaves the
+  // frame unconsumed. Without the last-frame flag the caller encodes forever.
+  if (!m_fullFrame->GetPacket(out, flags))
+    flags |= PluginCodec_ReturnCoderLastFrame;
   return true;
 }
 
@@ -578,21 +581,18 @@ bool FFMPEGCodec::EncodeVideoFrame()
       return false;
     }
 
-    m_fullFrame->Append(m_packet->data, m_packet->size);
+    if (!m_fullFrame->Append(m_packet->data, m_packet->size))
+      return false;
 
-    size_t mbSize;
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(59, 0, 0)
+    size_t mbSize = 0;
+#else
+    int mbSize = 0;
+#endif
     const uint8_t * mbInfo = av_packet_get_side_data(m_packet, AV_PKT_DATA_H263_MB_INFO, &mbSize);
-    if (mbInfo) {
-      PTRACE(5, m_prefix, "MB Info: " << mbSize << '/' << mbSize/12);
-      unsigned lastBitOffset = 0;
-      while (mbSize > 0) {
-        unsigned bitOffset = *(uint32_t*)mbInfo;
-        unsigned mbAddress = *(uint16_t*)(mbInfo+6);
-        m_fullFrame->RTPCallBack(NULL, (bitOffset - lastBitOffset)/8, mbAddress);
-        lastBitOffset = bitOffset;
-        mbInfo += 12;
-        mbSize -= 12;
-      }
+    if (!m_fullFrame->FinishEncoding(mbInfo, mbSize)) {
+      PTRACE(2, m_prefix, "Encoding/Packetisation error: " << m_packet->size << " bytes");
+      return false;
     }
   }
 
