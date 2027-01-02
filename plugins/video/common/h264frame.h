@@ -69,7 +69,7 @@ public:
   virtual bool IsIntraFrame() const override;
 
 
-  void Allocate(uint32_t numberOfNALs);
+  void AllocateNALUs(uint32_t numberOfNALUs);
   bool AddNALU(uint8_t type, size_t length, const uint8_t * payload);
 
   void SetPacketisationMode(unsigned mode)
