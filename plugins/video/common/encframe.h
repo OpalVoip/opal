@@ -62,7 +62,9 @@ class OpalPluginFrame
 
     virtual bool IsIntraFrame() const = 0;
 
-    virtual void RTPCallBack(void * data, int size, int mbCount);
+    /** Prepare a newly encoded frame, already in the buffer, for GetPacket().
+        mbInfo is FFmpeg's AV_PKT_DATA_H263_MB_INFO side data, or NULL. */
+    virtual bool FinishEncoding(const uint8_t * mbInfo, size_t mbInfoSize);
 
     virtual bool Append(const uint8_t * data, size_t len);
 };

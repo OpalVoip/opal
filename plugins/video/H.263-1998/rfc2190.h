@@ -24,7 +24,7 @@
 
 #include "../common/ffmpeg.h"
 
-#include <list>
+#include <vector>
 
 
 class PluginCodec_RTP;
@@ -52,26 +52,27 @@ class RFC2190Packetizer : public RFC2190EncodedFrame
     virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override;
     virtual bool AddPacket(const PluginCodec_RTP & rtp, unsigned & flags) override;
 
-    virtual void RTPCallBack(void * data, int size, int mbCount) override;
+    virtual bool FinishEncoding(const uint8_t * mbInfo, size_t mbInfoSize) override;
 
   private:
     unsigned int TR;
     size_t m_frameSize;
     int annexD, annexE, annexF, annexG, pQuant, cpm;
-    int macroblocksPerGOB;
 
     struct fragment {
-      size_t length;
-      unsigned mbNum;
+      size_t offset;      // First byte in m_buffer
+      size_t length;      // Bytes, including any shared partial bytes
+      unsigned sBit;      // Unused bits at the start of the first byte
+      unsigned eBit;      // Unused bits at the end of the last byte
+      bool modeA;
+      unsigned quant;
+      unsigned gobn;
+      unsigned mba;
+      unsigned char mv[4];
     };
 
-    typedef std::list<fragment> FragmentListType;
-    FragmentListType fragments;     // use list because we want fast insert and delete
-    FragmentListType::iterator currFrag;
-    unsigned char * fragPtr;
-
-    unsigned m_currentMB;
-    size_t m_currentBytes;
+    std::vector<fragment> fragments;
+    size_t currFrag;
 };
 
 
