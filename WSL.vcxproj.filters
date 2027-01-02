@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <None Include="make.sh" />
+    <None Include="include\ptlib\unix\ptlib.inl">
+      <Filter>Headers</Filter>
+    </None>
+    <None Include="src\ptlib\unix\macaudio.mm">
+      <Filter>Sources</Filter>
+    </None>
+    <None Include="src\ptlib\unix\macvidcap.mm">
+      <Filter>Sources</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Sources">
+      <UniqueIdentifier>{83cb5c54-8c7c-4328-b460-a9b5a707da93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Headers">
+      <UniqueIdentifier>{8c866799-dacb-4216-8c7b-eb3118fcf4ec}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\ptlib\unix\platform.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="include\ptlib\unix\shmvideo.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ptlib\unix\opensles_wrap.hpp">
+      <Filter>Sources</Filter>
+    </ClInclude>
+    <ClInclude Include="src\ptlib\unix\uerror.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\ptlib\unix\assert.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\channel.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\config.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\dummyaudio.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\dummyvideo.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\opensl_es.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\osutil.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\pipechan.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\serchan.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\shmvideo.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\socket.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\speech_festival.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\svcproc.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\tlib.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\udll.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ptlib\unix\uicmp.cxx">
+      <Filter>Sources</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

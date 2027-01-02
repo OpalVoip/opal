@@ -507,12 +507,7 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
 
     virtual bool OnChangedOptions() override
     {
-      CloseCodec();
-
       ClampResolution();
-
-      if (!SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod))
-        return false;
 
       PTRACE(4, m_prefix, "Packetization is " << m_fullFrame->GetName());
 
@@ -537,10 +532,9 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
 #ifdef CODEC_FLAG_H263P_AIV
       CODEC_TRACER_FLAG(tracer, CODEC_FLAG_H263P_AIV);
 #endif
+#endif // LIBAVCODEC_VERSION_INT < AV_VERSION_INT(60, 0, 0)
 
-#endif
-
-      return OpenCodec();
+      return SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod);
     }
 
 

@@ -3466,6 +3466,9 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
       m_responseFailTimer = GetEndPoint().GetAckTimeout();
       break;
   }
+
+  if (m_prackEnabled)
+    m_responsePackets.push(response);
 }
 
 

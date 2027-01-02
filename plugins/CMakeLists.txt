@@ -440,17 +440,11 @@ else()
 endif()
 
 if(OPAL_PC_OPENH264_FOUND)
-  set(_openh264_inc "")
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/video/openh264/inc_2.3.1")
-    set(_openh264_inc video/openh264/inc_2.3.1)
-  elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/video/openh264/inc_2.2.0")
-    set(_openh264_inc video/openh264/inc_2.2.0)
-  endif()
   opal_add_plugin(openh264 video
     video/openh264/openh264.cxx
     video/common/encframe.cxx
     video/common/h264frame.cxx)
-  target_include_directories(openh264_ptplugin PRIVATE video/common ${_openh264_inc})
+  target_include_directories(openh264_ptplugin PRIVATE video/common)
   opal_link_pkg(openh264_ptplugin OPAL_PC_OPENH264)
 else()
   message(STATUS "OPAL video plugin openh264 skipped; libopenh264 was not found")

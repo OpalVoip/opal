@@ -231,6 +231,10 @@
 			<BuildDependency Project="build/ZERO_CHECK.vcxproj" />
 		</Project>
 	</Folder>
+	<Project Path="../ptlib/WSL.vcxproj" Id="c0bc6abe-3149-75de-b2f8-a4ea8f1223ed">
+		<BuildType Solution="MinSizeRel|*" Project="Release" />
+		<BuildType Solution="RelWithDebInfo|*" Project="Debug" />
+	</Project>
 	<Project Path="build/opal.vcxproj" Id="d7d5b81c-22bc-38d4-856d-fb1c44ce9c0a">
 		<BuildDependency Project="build/ZERO_CHECK.vcxproj" />
 		<BuildDependency Project="D:/Work/develop/ptlib/build/ptlib.vcxproj" />
