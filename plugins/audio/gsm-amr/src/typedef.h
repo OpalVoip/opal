@@ -20,14 +20,10 @@ typedef char Word8;
 typedef unsigned char UWord8;
 typedef float Float32;
 typedef double Float64;
-#if defined(__unix__) | defined(_VXWORKS) | defined(_RTEMS) | defined(_PSOS)
-    // identifier structure modified to fix different platform compilation
+/* Word32 must be 32 bits. long is 64 bits on LP64 platforms such as macOS,
+   which does not define __unix__. */
 typedef short Word16;
 typedef int   Word32;
-#else
-typedef short Word16;
-typedef long Word32;
-#endif
 
 #ifndef max
 #define max(a,b) ((a)>(b)?(a):(b))

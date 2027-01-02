@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory.h>
+#include <string.h>
 #include <math.h>
 #include "sp_dec.h"
 #include "rom_dec.h"
@@ -5242,7 +5243,7 @@ static void Decoder_amr( Decoder_amrState *st, enum Mode mode, Word16 parm[],
          * Update signal for next frame.
          * -> shift to the left by L_SUBFR  st->exc[]
          */
-      memcpy( &st->old_exc[0], &st->old_exc[L_SUBFR], ( PIT_MAX + L_INTERPOL )<<
+      memmove( &st->old_exc[0], &st->old_exc[L_SUBFR], ( PIT_MAX + L_INTERPOL )<<
             2 );
 
       /* interpolated LPC parameters for next subframe */

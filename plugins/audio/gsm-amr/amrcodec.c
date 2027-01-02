@@ -104,14 +104,15 @@ static void * amr_create_encoder(const struct PluginCodec_Definition * codec)
   if (amr == NULL )
     return NULL;
 
+  amr->mode = AMR_BITRATE_1220; // start off in mode 12.2kbps mode
+  amr->vad = TRUE;
+
   amr->encoder_state = Encoder_Interface_init(amr->vad);
   if (amr->encoder_state == NULL ) {
     free(amr);
     return NULL;
   }
 
-  amr->mode = AMR_BITRATE_1220; // start off in mode 12.2kbps mode
-  amr->vad = TRUE;
   return amr;
 }
 
@@ -152,6 +153,8 @@ static int amr_codec_encoder(const struct PluginCodec_Definition * codec,
     return FALSE;
 
   byteCount = Encoder_Interface_Encode(amr->encoder_state, (enum Mode)amr->mode, (const short *)fromPtr, buffer+1, 0);
+  *fromLen = L_FRAME*sizeof(short);
+
   if (byteCount <= 1 || byteCount >= *toLen) {
     *toLen = 0;
     return byteCount == 1; // Is a DTX frame
@@ -161,7 +164,6 @@ static int amr_codec_encoder(const struct PluginCodec_Definition * codec,
 
   *toLen = ++byteCount;
   memcpy(toPtr, buffer, byteCount);
-  *fromLen = L_FRAME*sizeof(short);
 
   return TRUE; 
 }
@@ -175,25 +177,29 @@ static int amr_codec_decoder(const struct PluginCodec_Definition * codec,
                                                         unsigned * toLen,
                                                     unsigned int * flag)
 {
-  unsigned char * packet;
+  const unsigned char * packet;
+  unsigned char buffer[32];
   unsigned byteCount;
 
   if (*toLen < L_FRAME*sizeof(short))
     return FALSE;
 
-  if (fromLen == NULL || *fromLen == 0) {
-    unsigned char buffer[32];
-    buffer[0] = (AMR_BITRATE_DTX << 3)|4;
-    Decoder_Interface_Decode(context, buffer, (short *)toPtr, 0); // Handle missing data
-    return TRUE;
+  memset(buffer, 0, sizeof(buffer));
+  buffer[0] = (AMR_BITRATE_DTX << 3)|4; // Handle missing data
+
+  if (fromLen != NULL && *fromLen > 0) {
+    packet = (const unsigned char *)fromPtr;
+    byteCount = *fromLen > 1 ? block_size[(packet[1] >> 3) & 0xf] : 0;
+
+    /* The decoder modifies its input, so give it a copy. Reserved frame
+       types and truncated frames are concealed as missing data. */
+    if (byteCount != 0 && byteCount + 1 <= *fromLen) {
+      memcpy(buffer, packet+1, byteCount); // Skip over CMR
+      *fromLen = byteCount + 1; // Actual bytes consumed
+    }
   }
 
-  packet = (unsigned char *)fromPtr;
-  Decoder_Interface_Decode(context, packet+1, (short *)toPtr, 0); // Skip over CMR
-
-  byteCount = block_size[(packet[1] >> 3) & 0xf];
-  if (byteCount != 0)
-    *fromLen = byteCount + 1; // Actual bytes consumed
+  Decoder_Interface_Decode(context, buffer, (short *)toPtr, 0);
   *toLen = L_FRAME*sizeof(short);
 
   return TRUE;
@@ -330,8 +336,18 @@ static int set_codec_options(const struct PluginCodec_Definition * defn,
       if (amr->mode > AMR_BITRATE_1220)
         amr->mode = AMR_BITRATE_1220;
     }
-    else if (STRCMPI(option[0], amrVAD.m_name) == 0)
-      amr->vad = atoi(option[1]) != 0;
+    else if (STRCMPI(option[0], amrVAD.m_name) == 0) {
+      int vad = atoi(option[1]) != 0 || STRCMPI(option[1], "true") == 0;
+      if (vad != amr->vad) {
+        /* The encoder only takes this setting when it is created. */
+        void * state = Encoder_Interface_init(vad);
+        if (state == NULL)
+          return FALSE;
+        Encoder_Interface_exit(amr->encoder_state);
+        amr->encoder_state = state;
+        amr->vad = vad;
+      }
+    }
   }
 
   return TRUE;
@@ -434,7 +450,7 @@ static struct PluginCodec_Definition amrCodecDefn[] = {
 
     8000,                                   // samples per second
     12200,                                  // raw bits per second
-    30000,                                  // microseconds per frame
+    20000,                                  // microseconds per frame
     {{
       L_FRAME,                              // samples per frame
       33,                                   // bytes per frame
