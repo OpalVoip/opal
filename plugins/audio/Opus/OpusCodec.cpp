@@ -624,7 +624,7 @@ class OpusPluginDecoder : public OpusPluginCodec
                       void * toPtr, unsigned & toLen,
                       unsigned samples, DecodeOption option)
     {
-      unsigned outputFrameBytes = samples*2;
+      unsigned outputFrameBytes = samples*m_channels*2;
 
       unsigned outputTotalBytes = outputFrameBytes;
       if (option == UseFEC || option == PreSilentFrame)
