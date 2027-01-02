@@ -224,17 +224,17 @@ class FullP64Decoder : public P64Decoder {
     public:
 	FullP64Decoder();
     protected:
-	virtual void allocate();
+	virtual void allocate() override;
 	void mbcopy(u_int mba);
 	void swap();
-	virtual void sync();
+	virtual void sync() override;
 };
 
 class IntraP64Decoder : public P64Decoder {
     public:
 	IntraP64Decoder();
     protected:
-	virtual void allocate();
+	virtual void allocate() override;
 };
 
 #endif

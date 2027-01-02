@@ -417,7 +417,7 @@ public:
     const PXML & xml,
     list<SIPPresenceInfo> & info
   );
-  static PXML::ValidationInfo const * const GetValidation();
+  static PXML::ValidationInfo const * GetValidation();
 
   virtual void PrintOn(ostream & strm) const override;
 

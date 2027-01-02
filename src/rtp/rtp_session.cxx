@@ -121,7 +121,7 @@ OpalRTPSession::OpalRTPSession(const Init & init)
   , m_ulpFecPayloadType(RTP_DataFrame::IllegalPayloadType)
   , m_ulpFecSendLevel(2)
 #endif
-  , m_dummySyncSource(*this, 0, e_Receiver, "-")
+  , P_DISABLE_MSVC_WARNINGS(4355, m_dummySyncSource(*this, 0, e_Receiver, "-"))
   , m_rtcpPacketsSent(0)
   , m_rtcpPacketsReceived(0)
   , m_roundTripTime(-1)
@@ -143,7 +143,7 @@ OpalRTPSession::OpalRTPSession(const OpalRTPSession & other)
   : OpalMediaSession(Init(other.m_connection, 0, OpalMediaType(), false))
   , m_endpoint(other.m_endpoint)
   , m_manager(other.m_manager)
-  , m_dummySyncSource(*this, 0, e_Receiver, NULL)
+  , P_DISABLE_MSVC_WARNINGS(4355, m_dummySyncSource(*this, 0, e_Receiver, NULL))
 {
 }
 
@@ -2237,25 +2237,25 @@ public:
   {
   }
 
-  virtual unsigned HandleTransmitPacket(unsigned sessionID, uint32_t ssrc)
+  virtual unsigned HandleTransmitPacket(unsigned sessionID, uint32_t ssrc) override
   {
     unsigned sn = ++m_transportWideSequenceNumber;
     m_sentPackets.insert(make_pair(sn, RTP_TransportWideCongestionControl::Info(0, sessionID, ssrc)));
     return sn;
   }
 
-  virtual void HandleReceivePacket(unsigned sn, const PTime & received)
+  virtual void HandleReceivePacket(unsigned sn, const PTime & received) override
   {
     m_queue.push(Info(sn, received));
   }
 
-  virtual PTimeInterval GetProcessInterval() const
+  virtual PTimeInterval GetProcessInterval() const override
   {
     static PTimeInterval const interval(200); // Needs to be frequent, but not ridiculously so.
     return interval;
   }
 
-  virtual bool ProcessReceivedPackets()
+  virtual bool ProcessReceivedPackets() override
   {
     if (m_queue.empty())
       return true;
@@ -2293,7 +2293,7 @@ public:
     return m_session.SendTWCC(twcc) != OpalRTPSession::e_AbortTransport;
   }
 
-  virtual void ProcessTWCC(RTP_TransportWideCongestionControl & twcc)
+  virtual void ProcessTWCC(RTP_TransportWideCongestionControl & twcc) override
   {
     for (RTP_TransportWideCongestionControl::PacketMap::iterator pkt = twcc.m_packets.begin(); pkt != twcc.m_packets.end(); ++pkt) {
       RTP_TransportWideCongestionControl::PacketMap::iterator sent = m_sentPackets.find(pkt->first);
@@ -2587,7 +2587,7 @@ void OpalRTPSession::GetStatistics(OpalMediaStatistics & statistics, Direction d
 
   Statistics accumulated = m_statsFromClosedSSRCs;
 
-  OpalMediaSession::GetStatistics(statistics, dir);
+  OpalMediaSession::GetStatistics(statistics, dir == e_Receiver);
 
   statistics.m_payloadType       = -1;
   statistics.m_controlPacketsIn  = m_rtcpPacketsReceived;
@@ -3814,6 +3814,13 @@ void OpalRTPSession::OnRxDataPacket(OpalMediaTransport &, PBYTEArray data)
   if (data.GetSize() == 1)
     return;
 
+  // RFC 7983: first bytes 0-3 are STUN. ICE normally consumes these, but a
+  // disabled or racing ICE channel can still deliver them here. They are not RTP.
+  if (data[0] <= 3) {
+    PTRACE(4, *this << "ignoring STUN packet on RTP socket, " << data.GetSize() << " bytes");
+    return;
+  }
+
   // Check for single port operation, incoming RTCP on RTP
   RTP_ControlFrame control(data, data.GetSize(), false);
   unsigned type = control.GetPayloadType();
@@ -3823,7 +3830,11 @@ void OpalRTPSession::OnRxDataPacket(OpalMediaTransport &, PBYTEArray data)
   }
   else {
     RTP_DataFrame frame(data);
-    if ((data.GetSize() > RTP_DataFrame::MinHeaderSize && IsEncrypted()) || frame.SetPacketSize(data.GetSize())) {
+    if (frame.GetSize() < RTP_DataFrame::MinHeaderSize || frame.GetVersion() != RTP_DataFrame::ProtocolVersion) {
+      PTRACE(3, *this << "ignoring non-RTP packet, size=" << frame.GetSize()
+             << " version=" << (frame.GetSize() > 0 ? frame.GetVersion() : 0));
+    }
+    else if ((data.GetSize() > RTP_DataFrame::MinHeaderSize && IsEncrypted()) || frame.SetPacketSize(data.GetSize())) {
       if (OnPreReceiveData(frame, PTime()) == e_AbortTransport)
         SessionFailed(e_Data PTRACE_PARAM(, "OnReceiveData abort"));
     }
@@ -3848,6 +3859,11 @@ void OpalRTPSession::OnRxControlPacket(OpalMediaTransport &, PBYTEArray data)
   // Ignore one byte packet, as possibly there to open pinhole
   if (data.GetSize() == 1)
     return;
+
+  if (data[0] <= 3) {
+    PTRACE(4, *this << "ignoring STUN packet on RTCP socket, " << data.GetSize() << " bytes");
+    return;
+  }
 
   RTP_ControlFrame control(data, data.GetSize(), false);
   if (control.IsValid()) {

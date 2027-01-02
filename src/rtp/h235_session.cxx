@@ -396,7 +396,8 @@ bool H2356_Session::Context::Decrypt(RTP_DataFrame & frame)
 
   bool ok = m_cipher.Process(m_buffer.GetPayloadPtr(), len, frame.GetPayloadPtr(), len);
 
-  frame.SetPacketSize(len); // len has been adjusted by decrypter
+  if (!frame.SetPacketSize(len)) // len has been adjusted by decrypter
+    return false;
 
   PTRACE(5, NULL, PTraceModule(),
          "Decrypt: in=" << m_buffer.GetPayloadSize()

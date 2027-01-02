@@ -583,10 +583,13 @@ void Q931::SetBearerCapabilities(const PString & str)
   switch (caps.GetSize()) {
     default :
       userInfoLayer1 = caps[3].AsUnsigned();
+      [[fallthrough]];
     case 3 :
       codingStandard = caps[2].AsUnsigned();
+      [[fallthrough]];
     case 2 :
       transferRate = caps[1].AsUnsigned();
+      [[fallthrough]];
     case 1 :
       if (caps[0] *= "speech")
         capability = TransferSpeech;
@@ -602,6 +605,7 @@ void Q931::SetBearerCapabilities(const PString & str)
         capability = TransferRestrictedDigital;
       else
         capability = (Q931::InformationTransferCapability)caps[0].AsUnsigned();
+      [[fallthrough]];
     case 0 :
       break;
   }

@@ -137,7 +137,7 @@ FFMPEGCodec::~FFMPEGCodec()
   CloseCodec();
 
   if (m_context != NULL)
-    av_free(m_context);
+    avcodec_free_context(&m_context);
   
   if (m_picture != NULL) {
     av_dict_free(&m_options);
@@ -346,7 +346,9 @@ bool FFMPEGCodec::SetEncoderOptions(unsigned frameWidth,
                                     unsigned qmax,
                                     unsigned keyFramePeriod)
 {
-  if (m_context == NULL)
+  // CloseCodec() now frees the AVCodecContext on modern FFmpeg. Recreate it
+  // so option changes after the encoder has been opened can succeed.
+  if (m_context == NULL && !InitContext())
     return false;
 
   // AVRational frame rate is num/den. frameTime is the duration of one frame

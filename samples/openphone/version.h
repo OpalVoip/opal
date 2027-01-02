@@ -29,7 +29,9 @@
 #ifndef _OpenPhone_VERSION_H
 #define _OpenPhone_VERSION_H
 
+P_PUSH_MSVC_WARNINGS(4464) // relative include path contains '..'
 #include "../../version.h"
+P_POP_MSVC_WARNINGS()
 
 #define	PRODUCT_NAME_TEXT	"Open Phone"
 #define	EXE_NAME_TEXT	        "openphone"

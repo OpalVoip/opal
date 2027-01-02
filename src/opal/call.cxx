@@ -1206,11 +1206,11 @@ void OpalCall::ScriptClear(PScriptLanguage &, PScriptLanguage::Signature & sig)
     default :
     case 2 :
       reason.q931 = sig.m_arguments[1].AsInteger();
-      // Next case
+      [[fallthrough]];
 
     case 1 :
       reason.code = (OpalConnection::CallEndReasonCodes)sig.m_arguments[0].AsInteger();
-      // Next case
+      [[fallthrough]];
 
     case 0 :
       break;

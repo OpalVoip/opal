@@ -679,7 +679,7 @@ bool H323Gatekeeper::RegistrationRequest(bool autoReg, bool didGkDiscovery, bool
           // If have been told by GK that we need to discover it again, set flag
           // for next register done by timeToLive handler to do discovery
           m_requiresDiscovery = true;
-          // Do next case
+          [[fallthrough]];
 
         case H225_RegistrationRejectReason::e_fullRegistrationRequired :
           SetRegistrationFailReason(GatekeeperLostRegistration);
@@ -687,7 +687,7 @@ bool H323Gatekeeper::RegistrationRequest(bool autoReg, bool didGkDiscovery, bool
           ReRegisterNow();
           break;
 
-        // Onse below here are permananent errors, so don't try again
+        // Below here are permanent errors, so don't try again
         case H225_RegistrationRejectReason::e_invalidCallSignalAddress :
           SetRegistrationFailReason(InvalidListener);
           break;

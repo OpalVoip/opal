@@ -657,7 +657,7 @@ void OpalListener::ListenForConnections()
         case HandOffThreadMode :
           transport->AttachThread(m_thread);
           m_thread = NULL;
-          // Then do next case
+          [[fallthrough]];
 
         case SingleThreadMode :
           m_acceptHandler(*this, transport);

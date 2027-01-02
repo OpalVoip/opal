@@ -27,6 +27,9 @@ endif()
 if(OPAL_SIP AND OPAL_HAS_PRESENCE)
   opal_sample(presence test/presence/main.cxx)
 endif()
+if(OPAL_SDP)
+  opal_sample(icetest test/ice/main.cxx)
+endif()
 if(OPAL_HAVE_PTLIB_CLI AND OPAL_FAX)
   opal_sample(fax fax/main.cxx)
 endif()
@@ -38,6 +41,17 @@ if(OPAL_HAVE_PTLIB_CLI AND OPAL_IVR AND OPAL_HAS_MIXER)
 endif()
 if(OPAL_HAVE_PTLIB_GSTREAMER)
   opal_sample(gstreamer gstreamer/main.cxx)
+endif()
+
+# The tone check drives the AAC plugin sources directly. It is built only
+# when that plugin exists, and it needs plugin_config.h from the plugins build.
+if(TARGET aac_ptplugin)
+  opal_sample(aac_tone_check
+    aac/aac_tone_check.cxx
+    ../plugins/audio/AAC/AACCodec.cxx)
+  target_include_directories(aac_tone_check PRIVATE "${CMAKE_BINARY_DIR}/plugins")
+  target_link_libraries(aac_tone_check PRIVATE PkgConfig::OPAL_PC_AVCODEC)
+  add_test(NAME aac_tone_check COMMAND aac_tone_check)
 endif()
 
 # OpenPhone needs wxWidgets and the wxrc compiler for openphone.xrc.

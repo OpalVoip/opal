@@ -998,12 +998,12 @@ class H323GenericAudioCapabilityTemplate : public H323GenericAudioCapability
     {
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323GenericAudioCapabilityTemplate(*this);
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return fmtFunc();
     }
@@ -1371,12 +1371,12 @@ class H323GenericVideoCapabilityTemplate : public H323GenericVideoCapability
     {
     }
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323GenericVideoCapabilityTemplate(*this);
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return fmtFunc();
     }
@@ -2421,16 +2421,16 @@ public:
      This function is overridden by one of the three main sub-classes off
      which real capabilities would be descendend.
   */
-  virtual MainTypes GetMainType() const;
+  virtual MainTypes GetMainType() const override;
 
   /** Get the sub-type of the capability. This is a code dependent on the
       main type of the capability.
   */
-  virtual unsigned  GetSubType()  const;
+  virtual unsigned  GetSubType()  const override;
 
   /**Get the name of the media data format this class represents.
   */
-  virtual PString GetFormatName() const;
+  virtual PString GetFormatName() const override;
 
   /** This function is called whenever and outgoing TerminalCapabilitySet
       PDU is being constructed for the control channel. It allows the
@@ -2441,7 +2441,7 @@ public:
   */
   virtual PBoolean OnSendingPDU(
     H245_Capability & pdu  ///<  PDU to set information on
-    ) const;
+    ) const override;
 
   /** This function is called whenever and incoming TerminalCapabilitySet
       PDU is received on the control channel, and a new H323Capability
@@ -2457,7 +2457,7 @@ public:
   */
   virtual PBoolean OnReceivedPDU(
     const H245_Capability & pdu ///<  PDU to get information from
-    );
+    ) override;
   //@}
 
   unsigned GetProtectedCapability() const

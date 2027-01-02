@@ -250,7 +250,7 @@ class OpalAudioMixer : public OpalBaseMixer
     {
       AudioStream(OpalAudioMixer & mixer);
 
-      virtual void QueuePacket(const RTP_DataFrame & rtp);
+      virtual void QueuePacket(const RTP_DataFrame & rtp) override;
       const short * GetAudioDataPtr();
 
       OpalAudioMixer   & m_mixer;
@@ -372,7 +372,7 @@ protected:
     struct VideoStream : public Stream
     {
       VideoStream(OpalVideoMixer & mixer);
-      virtual void QueuePacket(const RTP_DataFrame & rtp);
+      virtual void QueuePacket(const RTP_DataFrame & rtp) override;
       void InsertVideoFrame(const MixPosition & pos);
 
       OpalVideoMixer & m_mixer;
@@ -474,7 +474,7 @@ struct OpalMixerNodeInfoDefault : public OpalMixerNodeInfo
   OpalMixerNodeInfoDefault(const OpalMixerNodeInfo& other)
     : OpalMixerNodeInfo(other)
   { }
-  virtual OpalMixerNodeInfo * Clone() const { return new OpalMixerNodeInfoDefault(*this); }
+  virtual OpalMixerNodeInfo * Clone() const override { return new OpalMixerNodeInfoDefault(*this); }
 };
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -647,18 +647,6 @@ class OpalMixerEndPoint : public OpalLocalEndPoint, public OpalMixerNodeManager
 
   /**@name Overrides from OpalEndPoint */
   //@{
-    /**Get the data formats this endpoint is capable of operating.
-       This provides a list of media data format names that may be used by an
-       OpalMediaStream may be created by a connection from this endpoint.
-
-       Note that a specific connection may not actually support all of the
-       media formats returned here, but should return no more.
-
-       The default behaviour returns the most basic media formats, PCM audio
-       and YUV420P video.
-      */
-    virtual OpalMediaFormatList GetMediaFormats() const override;
-
     /** Get available string option names.
       */
     virtual PStringList GetAvailableStringOptions() const override;

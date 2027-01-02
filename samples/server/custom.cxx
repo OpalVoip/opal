@@ -32,7 +32,9 @@
 #include "custom.h"
 #endif
 
+P_PUSH_MSVC_WARNINGS(4464) // relative include path contains '..'
 #include "../../version.h"
+P_POP_MSVC_WARNINGS()
 
 
 ////////////////////////////////////////////////////

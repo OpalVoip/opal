@@ -47,7 +47,7 @@ class T140String : public PBYTEArray
     T140String(const char * chars);
     T140String(const PString & str);
 
-    PINDEX GetLength() const { return length; }
+    PINDEX GetLength() const override { return length; }
 
     PINDEX GetUTFLen(WORD c);
     PINDEX GetUTF(const BYTE * ptr, PINDEX len, WORD & ch);

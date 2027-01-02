@@ -58,6 +58,13 @@ extern "C" {
 #endif
 
 #ifdef _MSC_VER
+#pragma warning(disable:4061)  // enumerator 'enum' in switch of enum
+#pragma warning(disable:4255)  // 'fn' : no function prototype given : converting '()' to '(void)'
+#pragma warning(disable:4365)  // 'argument' : conversion from 'unsigned int' to 'int', signed/unsigned mismatch
+#pragma warning(disable:4514)  // 'fn' : unreferenced inline function has been removed
+#pragma warning(disable:4820)  // 'var' : 'x' bytes padding added after data member 'var'
+#pragma warning(disable:5045)  // 'var' : 'x' bytes padding added after data member 'var'
+
 #  ifdef PLUGIN_CODEC_DLL_EXPORTS
 #    define PLUGIN_CODEC_DLL_API __declspec(dllexport)
 #  else
@@ -399,7 +406,7 @@ struct PluginCodec_Definition {
 };
 
 typedef const struct PluginCodec_Definition * (* PluginCodec_GetCodecFunction)(unsigned int *, unsigned int);
-typedef unsigned (* PluginCodec_GetAPIVersionFunction)();
+typedef unsigned (* PluginCodec_GetAPIVersionFunction)(void);
 
 
 ///////////////////////////////////////////////////////////////////
@@ -984,9 +991,5 @@ PLUGIN_CODEC_DLL_API const struct PluginCodec_Definition * PLUGIN_CODEC_GET_CODE
 };
 #endif
 
-
-#ifdef _MSC_VER
-#pragma warning(default:4201)
-#endif
 
 #endif // OPAL_CODEC_OPALPLUGIN_H

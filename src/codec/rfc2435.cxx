@@ -63,13 +63,13 @@ class RFC2435VideoFormatInternal : public OpalVideoFormatInternal
       unsigned int bandwidth
     );
 
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       PWaitAndSignal m(media_format_mutex);
       return new RFC2435VideoFormatInternal(*this);
     }
 
-    virtual bool ToNormalisedOptions()
+    virtual bool ToNormalisedOptions() override
     { 
       int v;
       if ((v = GetOptionInteger(OpalVideoFormat::FrameWidthOption(), -1)) > 0) {

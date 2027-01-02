@@ -316,19 +316,19 @@ public:
   }
 
 
-  virtual bool IsValidForProtocol(const char *) const
+  virtual bool IsValidForProtocol(const char *) const override
 	{
 		return true;
 	}
 
 
-  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const override
   {
     return ClampToNormalised(original, changed);
   }
 
 
-  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
   {
     return ClampToCustomised(original, changed);
   }
@@ -422,7 +422,7 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
     }
 
 
-    bool SetOption(const char * option, const char * value)
+    bool SetOption(const char * option, const char * value) override
     {
       // Annex D: Unrestructed Motion Vectors
       // Level 2+ 
@@ -505,14 +505,9 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
     }
 
 
-    virtual bool OnChangedOptions()
+    virtual bool OnChangedOptions() override
     {
-      CloseCodec();
-
       ClampResolution();
-
-      if (!SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod))
-        return false;
 
       PTRACE(4, m_prefix, "Packetization is " << m_fullFrame->GetName());
 
@@ -537,10 +532,9 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
 #ifdef CODEC_FLAG_H263P_AIV
       CODEC_TRACER_FLAG(tracer, CODEC_FLAG_H263P_AIV);
 #endif
+#endif // LIBAVCODEC_VERSION_INT < AV_VERSION_INT(60, 0, 0)
 
-#endif
-
-      return OpenCodec();
+      return SetEncoderOptions(m_width, m_height, m_frameTime, m_maxBitRate, m_maxRTPSize, m_tsto*31/100, m_keyFramePeriod);
     }
 
 
@@ -548,7 +542,7 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       PluginCodec_RTP dstRTP(toPtr, toLen);
       if (!EncodeVideoPacket(PluginCodec_RTP(fromPtr, fromLen), dstRTP, flags))
@@ -559,7 +553,7 @@ class H263_Base_Encoder : public PluginVideoEncoder<MY_CODEC>, public FFMPEGCode
     }
 
 
-    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+    virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
     {
       if (m_picture == NULL)
         return -1;
@@ -585,7 +579,7 @@ class H263_RFC2190_Encoder : public H263_Base_Encoder
     }
 
 
-    bool Construct()
+    bool Construct() override
     {
       if (!InitEncoder(AV_CODEC_ID_H263))
         return false;
@@ -615,7 +609,7 @@ class H263_RFC2190_Encoder : public H263_Base_Encoder
 
 
     /// Get options that are "active" and may be different from the last SetOptions() call.
-    virtual bool GetActiveOptions(PluginCodec_OptionMap & options)
+    virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
     {
       if (!H263_Base_Encoder::GetActiveOptions(options))
         return false;
@@ -626,7 +620,7 @@ class H263_RFC2190_Encoder : public H263_Base_Encoder
     }
 
 
-    virtual void ClampResolution()
+    virtual void ClampResolution() override
     {
       int i;
       for (i = 0; i < StandardResolution::Count; i++) {
@@ -654,7 +648,7 @@ class H263_RFC2429_Encoder : public H263_Base_Encoder
     }
 
 
-    bool Construct()
+    bool Construct() override
     {
       return InitEncoder(AV_CODEC_ID_H263P);
     }
@@ -676,14 +670,14 @@ class H263_Base_Decoder : public PluginVideoDecoder<MY_CODEC>, public FFMPEGCode
     }
 
 
-    bool Construct()
+    bool Construct() override
     {
       m_fullFrame->Reset();
       return InitDecoder(AV_CODEC_ID_H263) && OpenCodec();
     }
 
 
-    bool SetOption(const char * option, const char * value)
+    bool SetOption(const char * option, const char * value) override
     {
       if (strcasecmp(option, PLUGINCODEC_MEDIA_PACKETIZATION) == 0 ||
           strcasecmp(option, PLUGINCODEC_MEDIA_PACKETIZATIONS) == 0) {
@@ -705,7 +699,7 @@ class H263_Base_Decoder : public PluginVideoDecoder<MY_CODEC>, public FFMPEGCode
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       if (!DecodeVideoPacket(PluginCodec_RTP(fromPtr, fromLen), flags))
         return false;

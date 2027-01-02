@@ -734,7 +734,7 @@ bool OpalVideoMixer::GetMixPosition(const PString & key, bool firstStream, MixPo
 
         case 2:
           pos.y = m_height / 4;
-          // Fall into next case
+          [[fallthrough]];
 
         case 3:
         case 4:
@@ -857,21 +857,6 @@ void OpalMixerEndPoint::ShutDown()
   OpalMixerNodeManager::ShutDown();
 
   OpalLocalEndPoint::ShutDown();
-}
-
-
-OpalMediaFormatList OpalMixerEndPoint::GetMediaFormats() const
-{
-  OpalMediaFormatList formats;
-  formats += OpalPCM16;
-#if OPAL_VIDEO
-  for (const auto & fmt : OpalMediaFormat::GetAllRegisteredMediaFormats()) {
-    if (fmt.IsTransportable() && fmt.GetMediaType() == OpalMediaType::Video())
-      formats += fmt;
-  }
-  formats += OpalYUV420P;
-#endif
-  return formats;
 }
 
 
@@ -1096,16 +1081,24 @@ void OpalMixerConnection::OnReleased()
 
 OpalMediaFormatList OpalMixerConnection::GetMediaFormats() const
 {
-  OpalMediaFormatList list = OpalTranscoder::GetPossibleFormats(OpalPCM16);
+  OpalMediaFormatList list;
+
+  auto & nodeInfo = m_node->GetNodeInfo();
+  auto pcmFormat = GetOpalPCM16(nodeInfo.m_sampleRate);
+  list += pcmFormat;
   list += OpalRFC2833;
 #if OPAL_T38_CAPABILITY
   list += OpalCiscoNSE;
 #endif
+  list += OpalTranscoder::GetDestinationFormats(pcmFormat);
 
 #if OPAL_VIDEO
-  if (!m_node->GetNodeInfo().m_audioOnly)
-    list += OpalTranscoder::GetPossibleFormats(OpalYUV420P);
+  if (!nodeInfo.m_audioOnly) {
+    list += OpalYUV420P;
+    list += OpalTranscoder::GetDestinationFormats(OpalYUV420P);
+  }
 #endif
+
   return list;
 }
 
@@ -1215,7 +1208,7 @@ OpalMixerMediaStream::OpalMixerMediaStream(OpalConnection & conn,
       m_mediaFormat = OpalYUV420P;
     else
 #endif
-      m_mediaFormat = OpalPCM16;
+      m_mediaFormat = GetOpalPCM16(node->GetNodeInfo().m_sampleRate);
   }
 }
 
@@ -1316,7 +1309,7 @@ OpalMixerNode::OpalMixerNode(OpalMixerNodeManager & manager,
   : m_manager(manager)
   , m_shuttingDown(false)
   , m_info(info.Clone())
-  , m_audioMixer(manager.CreateAudioMixer(*this))
+  , P_DISABLE_MSVC_WARNINGS(4355, m_audioMixer(manager.CreateAudioMixer(*this)))
 {
   PTRACE_CONTEXT_ID_NEW();
 
@@ -1723,7 +1716,7 @@ public:
   {
   }
 
-  virtual PCaselessString GetContentType() const
+  virtual PCaselessString GetContentType() const override
   {
     return "application/conference-info+xml";
   }
@@ -1732,7 +1725,7 @@ public:
 #if OPAL_PTLIB_EXPAT
     notifyInfo
 #endif
-    )
+    ) override
   {
     PTRACE(4, "SIP\tProcessing conference NOTIFY");
 
@@ -1757,7 +1750,7 @@ public:
 #endif
   }
 
-  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * body)
+  virtual PString OnSendNOTIFY(SIPHandler & handler, const PObject * body) override
   {
     const OpalConferenceState * state = dynamic_cast<const OpalConferenceState *>(body);
     if (state == NULL)
@@ -1929,7 +1922,8 @@ void OpalAudioStreamMixer::PushOne(PSafePtr<OpalMixerMediaStream> & stream,
   }
 
   OpalMediaFormat mediaFormat = stream->GetMediaFormat();
-  if (mediaFormat == OpalPCM16) {
+  OpalMediaFormat pcmFormat = GetOpalPCM16(m_node.GetNodeInfo().m_sampleRate);
+  if (mediaFormat == pcmFormat) {
     if (cache.m_raw.GetPayloadSize() < stream->GetDataSize()) {
       MIXER_DEBUG_OUT(','
                    << cache.m_raw.GetTimestamp() << ','
@@ -1951,7 +1945,7 @@ void OpalAudioStreamMixer::PushOne(PSafePtr<OpalMixerMediaStream> & stream,
 
   if (cache.m_transcoder == NULL) {
     PTRACE(5, "Creating transcoder using:\n" << setw(-1) << mediaFormat);
-    cache.m_transcoder = OpalTranscoder::Create(OpalPCM16, mediaFormat);
+    cache.m_transcoder = OpalTranscoder::Create(pcmFormat, mediaFormat);
     if (cache.m_transcoder == NULL) {
       PTRACE(2, "Could not create transcoder to "
              << mediaFormat << " for stream id " << stream->GetID());

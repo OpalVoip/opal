@@ -705,7 +705,7 @@ class SDPApplicationMediaDescription : public SDPMediaDescription
     {
       public:
         Format(SDPApplicationMediaDescription & parent) : SDPMediaFormat(parent) { }
-        virtual bool FromSDP(const PString & portString);
+        virtual bool FromSDP(const PString & portString) override;
     };
 };
 

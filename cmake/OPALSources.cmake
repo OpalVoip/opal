@@ -34,6 +34,7 @@ set(OPAL_SOURCES
   src/codec/g711.c
   src/codec/gsmamrmf.cxx
   src/codec/opusmf.cxx
+  src/codec/aacmf.cxx
   src/t38/t38mf.cxx
   src/codec/rfc2833.cxx
   src/codec/opalwavfile.cxx
@@ -60,6 +61,10 @@ if(OPAL_HAVE_PTLIB_CLI)
 endif()
 if(OPAL_IVR)
   list(APPEND OPAL_SOURCES src/ep/ivr.cxx src/ep/opalvxml.cxx)
+endif()
+if(OPAL_LYNC_ENABLED)
+  # The managed src/ep/lyncshim.cxx is built separately, see CMakeLists.txt
+  list(APPEND OPAL_SOURCES src/ep/lyncep.cxx)
 endif()
 if(OPAL_HAS_MIXER)
   list(APPEND OPAL_SOURCES
@@ -161,7 +166,8 @@ if(OPAL_SDP)
     src/sdp/sdpep.cxx
     src/sdp/sdphttpep.cxx
     src/sdp/sdp.cxx
-    src/sdp/ice.cxx)
+    src/sdp/ice.cxx
+    src/sdp/ice_agent.cxx)
   if(OPAL_T38_CAPABILITY)
     list(APPEND OPAL_SOURCES src/t38/sipt38.cxx)
   endif()
@@ -206,6 +212,7 @@ if(OPAL_VIDEO)
     src/codec/h264mf.cxx
     src/codec/h265mf.cxx
     src/codec/vp8mf.cxx
+    src/codec/vp9mf.cxx
     src/codec/mpeg4mf.cxx)
   if(OPAL_OBSOLETE_CODECS)
     list(APPEND OPAL_SOURCES src/codec/h261mf.cxx)
@@ -264,12 +271,27 @@ endif()
 
 list(TRANSFORM OPAL_SOURCES PREPEND "${OPAL_SOURCE_DIR}/")
 
-# Vendored BFCP checks WIN32. MinGW defines _WIN32 and leaves WIN32 unset,
-# so the Unix headers (arpa/inet.h) are selected.
-if(OPAL_BFCP AND WIN32)
+if(OPAL_BFCP)
   set(_opal_bfcp_abs "")
   foreach(_src IN LISTS _opal_bfcp_sources)
     list(APPEND _opal_bfcp_abs "${OPAL_SOURCE_DIR}/${_src}")
   endforeach()
-  set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_DEFINITIONS "WIN32")
+  # Vendored BFCP checks WIN32. MinGW defines _WIN32 and leaves WIN32 unset,
+  # so the Unix headers (arpa/inet.h) are selected.
+  if(WIN32)
+    set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_DEFINITIONS "WIN32")
+  endif()
+  # Vendored BFCP code we do not maintain, so do not report its warnings.
+  if(MSVC)
+    set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_OPTIONS /W0)
+  else()
+    set_source_files_properties(${_opal_bfcp_abs} PROPERTIES COMPILE_OPTIONS -w)
+  endif()
+endif()
+
+# Sun's reference G.711 code, so do not report its warnings.
+if(MSVC)
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/codec/g711.c" PROPERTIES COMPILE_OPTIONS /W0)
+else()
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/codec/g711.c" PROPERTIES COMPILE_OPTIONS -w)
 endif()

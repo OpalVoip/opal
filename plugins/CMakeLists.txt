@@ -7,6 +7,10 @@ function(opal_add_plugin name family)
     "${OPAL_SOURCE_DIR}/include"
     "${CMAKE_BINARY_DIR}/include")
   target_link_libraries(${target} PRIVATE PTLib::ptlib)
+  if(MSVC)
+    # Plugins include shared sources with relative paths containing ".."
+    target_compile_options(${target} PRIVATE /wd4464)
+  endif()
   set_target_properties(${target} PROPERTIES
     PREFIX ""
     OUTPUT_NAME ${name}_ptplugin
@@ -24,6 +28,15 @@ function(opal_add_plugin name family)
     RUNTIME DESTINATION "${OPAL_PLUGIN_INSTALL_DIR}/${family}")
 endfunction()
 
+# Third party codec sources we do not maintain; silence their MSVC warnings.
+function(opal_plugin_no_warnings)
+  if(MSVC)
+    set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS /W0)
+  else()
+    set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS -w)
+  endif()
+endfunction()
+
 set(OPAL_PLUGIN_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/opal-${OPAL_VERSION}")
 if(WIN32 AND (MINGW OR CYGWIN))
   set(OPAL_PLUGIN_INSTALL_DIR "plugins")
@@ -38,11 +51,6 @@ if(NOT WIN32)
   file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/plugin_config.h" "#define HAVE_UNISTD_H 1\n")
 endif()
 
-if(OPAL_LID)
-  opal_add_plugin(sample_lid lid LID/sample_lid.cxx)
-  target_compile_definitions(sample_lid_ptplugin PRIVATE PLUGIN_DLL_EXPORTS)
-endif()
-
 if(OPAL_OBSOLETE_CODECS)
   opal_add_plugin(g726 audio
     audio/G726/g726codec.c
@@ -52,6 +60,7 @@ if(OPAL_OBSOLETE_CODECS)
     audio/G726/g726/g726_32.c
     audio/G726/g726/g726_40.c
     audio/G726/g726/g72x.c)
+  opal_plugin_no_warnings(audio/G726/g711.c)
   target_include_directories(g726_ptplugin PRIVATE audio/G726)
 
   opal_add_plugin(g722 audio
@@ -63,6 +72,7 @@ if(OPAL_OBSOLETE_CODECS)
 endif()
 
 opal_add_plugin(ima_adpcm audio audio/IMA_ADPCM/ima_adpcm.c)
+opal_plugin_no_warnings(audio/IMA_ADPCM/ima_adpcm.c)
 
 if(OPAL_OBSOLETE_CODECS)
   file(GLOB _lpc10 audio/LPC_10/src/*.c)
@@ -267,6 +277,7 @@ endif()
 
 file(GLOB _silk audio/SILK/SILK_SDK/src/*.c)
 opal_add_plugin(silk audio audio/SILK/SILKCodec.cpp ${_silk})
+opal_plugin_no_warnings(${_silk})
 target_include_directories(silk_ptplugin PRIVATE
   audio/SILK/SILK_SDK/interface
   audio/SILK/SILK_SDK/src)
@@ -280,11 +291,17 @@ endif()
 
 file(GLOB _isac audio/iSAC/iSAC/*.c)
 opal_add_plugin(iSAC audio audio/iSAC/iSACcodec.c ${_isac})
+opal_plugin_no_warnings(${_isac})
 target_include_directories(iSAC_ptplugin PRIVATE audio/iSAC/iSAC)
 target_link_libraries(iSAC_ptplugin PRIVATE ${OPAL_PLUGIN_LIBM})
 
 opal_add_plugin(gsmamrcodec audio
   audio/gsm-amr/amrcodec.c
+  audio/gsm-amr/src/interf_enc.c
+  audio/gsm-amr/src/interf_dec.c
+  audio/gsm-amr/src/sp_dec.c
+  audio/gsm-amr/src/sp_enc.c)
+opal_plugin_no_warnings(
   audio/gsm-amr/src/interf_enc.c
   audio/gsm-amr/src/interf_dec.c
   audio/gsm-amr/src/sp_dec.c
@@ -334,6 +351,16 @@ if(OPAL_PC_OPUS_FOUND)
   opal_link_pkg(opus_ptplugin OPAL_PC_OPUS)
 else()
   message(STATUS "OPAL audio plugin opus skipped; libopus was not found")
+endif()
+
+if(OPAL_PC_AVCODEC_FOUND)
+  # The imported pkg-config target is otherwise visible only in this directory.
+  # The AAC tone check sample links the same libraries.
+  set_target_properties(PkgConfig::OPAL_PC_AVCODEC PROPERTIES IMPORTED_GLOBAL TRUE)
+  opal_add_plugin(aac audio audio/AAC/AACCodec.cxx)
+  opal_link_pkg(aac_ptplugin OPAL_PC_AVCODEC)
+else()
+  message(STATUS "OPAL audio plugin aac skipped; libavcodec was not found")
 endif()
 
 if(OPAL_PC_CELT_FOUND)
@@ -412,22 +439,18 @@ endif()
 if(OPAL_PC_VPX_FOUND)
   opal_add_plugin(vp8_webm video video/VP8-WebM/vp8_webm.cxx)
   opal_link_pkg(vp8_webm_ptplugin OPAL_PC_VPX)
+  opal_add_plugin(vp9_webm video video/VP9-WebM/vp9_webm.cxx)
+  opal_link_pkg(vp9_webm_ptplugin OPAL_PC_VPX)
 else()
-  message(STATUS "OPAL video plugin vp8_webm skipped; libvpx was not found")
+  message(STATUS "OPAL video plugins vp8_webm and vp9_webm skipped; libvpx was not found")
 endif()
 
 if(OPAL_PC_OPENH264_FOUND)
-  set(_openh264_inc "")
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/video/openh264/inc_2.3.1")
-    set(_openh264_inc video/openh264/inc_2.3.1)
-  elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/video/openh264/inc_2.2.0")
-    set(_openh264_inc video/openh264/inc_2.2.0)
-  endif()
   opal_add_plugin(openh264 video
     video/openh264/openh264.cxx
     video/common/encframe.cxx
     video/common/h264frame.cxx)
-  target_include_directories(openh264_ptplugin PRIVATE video/common ${_openh264_inc})
+  target_include_directories(openh264_ptplugin PRIVATE video/common)
   opal_link_pkg(openh264_ptplugin OPAL_PC_OPENH264)
 else()
   message(STATUS "OPAL video plugin openh264 skipped; libopenh264 was not found")

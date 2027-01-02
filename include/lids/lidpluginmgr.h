@@ -48,7 +48,7 @@ class OpalPluginLIDRegistration : public OpalLIDRegistration
   public:
     OpalPluginLIDRegistration(const PluginLID_Definition & definition);
 
-    OpalLineInterfaceDevice * Create(void * param) const;
+    OpalLineInterfaceDevice * Create(void * param) const override;
 
   private:
     PluginLID_Definition m_definition;

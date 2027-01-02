@@ -118,6 +118,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # /FS serialises writes to a shared vc*.pdb under parallel Debug compiles.
 if(MSVC)
   add_compile_options(/Zc:__cplusplus /FS)
+  # Maximum warning level. Drop CMake's default /W3 so /Wall does not clash (D9025).
+  string(REGEX REPLACE "/W[0-4]" "" CMAKE_C_FLAGS "${CMAKE_C_FLAGS}")
+  string(REGEX REPLACE "/W[0-4]" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+  add_compile_options(/Wall)
 endif()
 # cmake --build --parallel N is msbuild /m:N. That switch schedules projects,
 # and the library is one vcxproj, so its sources would still compile one at a
@@ -211,6 +215,42 @@ if(MSVC)
 endif()
 
 add_library(opal ${OPAL_SOURCES})
+
+# List headers in the IDE projects. They are not compiled.
+file(GLOB_RECURSE _opal_headers CONFIGURE_DEPENDS
+  "${OPAL_SOURCE_DIR}/include/*.h"
+  "${OPAL_SOURCE_DIR}/include/*.inl")
+target_sources(opal PRIVATE ${_opal_headers}
+  "${CMAKE_CURRENT_BINARY_DIR}/include/opal_config.h")
+source_group(TREE "${OPAL_SOURCE_DIR}/include" PREFIX "Header Files"
+  FILES ${_opal_headers})
+
+if(BUILD_SHARED_LIBS AND MSVC)
+  target_compile_definitions(opal PRIVATE OPAL_EXPORTS)
+  target_compile_definitions(opal INTERFACE OPAL_SHARED)
+endif()
+
+# The Lync shim is C++/CLI. Only a CLR project gets the .NET Framework
+# references, so it is an object library of its own, linked into opal.
+if(OPAL_LYNC_ENABLED)
+  add_library(opal_lync_shim OBJECT "${OPAL_SOURCE_DIR}/src/ep/lyncshim.cxx")
+  set_target_properties(opal_lync_shim PROPERTIES
+    COMMON_LANGUAGE_RUNTIME ""
+    DOTNET_TARGET_FRAMEWORK_VERSION "v4.7.2"
+    CXX_STANDARD "${OPAL_CXX_STANDARD}"
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF)
+  target_include_directories(opal_lync_shim PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/include"
+    "${OPAL_SOURCE_DIR}/include")
+  target_link_libraries(opal_lync_shim PRIVATE PTLib::ptlib)
+  # /clr needs /EHa, and is incompatible with the /RTC1 of Debug builds
+  target_compile_options(opal_lync_shim PRIVATE /EHa)
+  set_source_files_properties("${OPAL_SOURCE_DIR}/src/ep/lyncshim.cxx" PROPERTIES
+    VS_SETTINGS "BasicRuntimeChecks=Default")
+  target_sources(opal PRIVATE $<TARGET_OBJECTS:opal_lync_shim>)
+endif()
+
 # Unix: libopal, debug libopal_d, static libopal_s / libopal_d_s.
 # 64-bit MSVC matches the Visual Studio projects: opal64 / opal64d, and
 # opal64s / opal64sd when the library is static. Other Windows toolchains
@@ -267,6 +307,7 @@ if(CMAKE_DL_LIBS)
 endif()
 
 if(OPAL_PLUGINS)
+  enable_testing()
   add_subdirectory(plugins)
 endif()
 if(OPAL_BUILD_SAMPLES)
@@ -316,7 +357,6 @@ macro(opal_pc_set name enabled)
 endmacro()
 opal_pc_set(OPAL_H323 OPAL_H323)
 opal_pc_set(OPAL_SIP OPAL_SIP)
-opal_pc_set(OPAL_IAX2 FALSE)
 opal_pc_set(OPAL_VIDEO OPAL_VIDEO)
 opal_pc_set(OPAL_BFCP OPAL_BFCP)
 opal_pc_set(OPAL_LID OPAL_LID)
@@ -366,6 +406,11 @@ install(FILES
   "${CMAKE_CURRENT_BINARY_DIR}/OPALConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/OPALConfigVersion.cmake"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
+# New-application generator, run with cmake -P from the installed tree.
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALNewApp.cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OPALNewApp.cmake.in"
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
 install(EXPORT OPALTargets
   NAMESPACE OPAL::
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/OPAL")
@@ -388,11 +433,18 @@ include(cmake/OPALBuildVariants.cmake)
 include(cmake/OPALVisualStudio.cmake)
 
 # Optional binary .deb. Build it with "cmake --build <build> --target package"
-# or "cpack -G DEB" from the build directory. Configure with
-# -DCMAKE_INSTALL_PREFIX=/usr so the package installs under /usr.
-# dpkg-shlibdeps records the dependency on libpt when the PTLib .deb is
-# already installed.
+# or "cpack -G DEB" from the build directory. The package installs under
+# CMAKE_INSTALL_PREFIX, the prefix compiled into OPAL_PLUGIN_DIR, opal.pc
+# and the CMake package files. dpkg-shlibdeps records the dependency on
+# libpt when the PTLib .deb is already installed.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # CPack packages under /usr unless told otherwise.
+  set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
+  # CPack only runs ldconfig for libraries directly in /lib or /usr/lib. The
+  # ldconfig trigger refreshes the cache for any directory in ld.so.conf,
+  # such as /usr/local/lib or /usr/lib/<multiarch>.
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/debian/triggers" "activate-noawait ldconfig\n")
+  set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_BINARY_DIR}/debian/triggers")
   # A hyphen is the Debian revision separator. ~alpha sorts before the release.
   string(REPLACE "-alpha" "~alpha" CPACK_DEBIAN_PACKAGE_VERSION "${OPAL_VERSION}")
   string(REPLACE "-beta" "~beta" CPACK_DEBIAN_PACKAGE_VERSION "${CPACK_DEBIAN_PACKAGE_VERSION}")
@@ -419,3 +471,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(CPACK_DEBIAN_FILE_NAME "DEB-DEFAULT")
   include(CPack)
 endif()
+
+opal_print_config_summary(
+  OPAL_VIDEO OPAL_H323 OPAL_SDP OPAL_SIP OPAL_SKINNY OPAL_LID OPAL_IVR
+  OPAL_SDP_HTTP OPAL_ICE OPAL_H239 OPAL_H501 OPAL_H450 OPAL_H460
+  OPAL_H460_NAT OPAL_H460_24 OPAL_H460_24A OPAL_H235_6 OPAL_H235_8
+  OPAL_HAS_H224 OPAL_HAS_H281 OPAL_STATISTICS OPAL_RTCP_XR OPAL_RTP_FEC
+  OPAL_HAS_MIXER OPAL_HAS_PCSS OPAL_SCRIPT OPAL_G711PLC OPAL_OBSOLETE_CODECS
+  OPAL_RFC4175 OPAL_RFC2435 OPAL_T38_CAPABILITY OPAL_FAX OPAL_HAS_PRESENCE
+  OPAL_SIP_PRESENCE OPAL_HAS_MSRP OPAL_HAS_SIPIM OPAL_HAS_RFC4103 OPAL_BFCP
+  OPAL_SRTP OPAL_LYNC)

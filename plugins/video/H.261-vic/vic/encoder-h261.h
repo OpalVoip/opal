@@ -246,19 +246,19 @@ class H261DCTEncoder:  public H261Encoder
 {
   public:
     H261DCTEncoder(Transmitter *T);
-    int consume(const VideoFrame*);
-    void SetSize(int w, int h);
+    int consume(const VideoFrame*) override;
+    void SetSize(int w, int h) override;
   protected:
     void encode_mb(u_int mba, const u_char* frm,
-		       u_int loff, u_int coff, int how);
+		       u_int loff, u_int coff, int how) override;
 };
 
 class H261PixelEncoder : public H261Encoder 
 {
   public:
     H261PixelEncoder(Transmitter *T);
-    int consume(const VideoFrame*);
-    void SetSize(int w, int h);
+    int consume(const VideoFrame*) override;
+    void SetSize(int w, int h) override;
     int PreIncEncodeSetup(const VideoFrame*);
     void IncEncodeAndGetPacket(u_char * buffer, unsigned & length );
     /** When incrementally encoding, return true if there is still 
@@ -269,7 +269,7 @@ class H261PixelEncoder : public H261Encoder
 
   protected:
     void encode_mb(u_int mba, const u_char* frm,
-		       u_int loff, u_int coff, int how);
+		       u_int loff, u_int coff, int how) override;
     //
     u_char gData[2 * RTP_MTU];
 };

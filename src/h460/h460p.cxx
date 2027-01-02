@@ -214,8 +214,8 @@ class H323PresenceStatus  : public H323PresencePDU<H460P_PresenceStatus>
 	H323PresenceStatus(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceStatus>(m) {}
 
   protected:
-	virtual bool HandleNotification(bool opt);
-	virtual bool HandleInstruction(bool opt); 
+	virtual bool HandleNotification(bool opt) override;
+	virtual bool HandleInstruction(bool opt) override; 
 };
 
 class H323PresenceInstruct  : public H323PresencePDU<H460P_PresenceInstruct>
@@ -224,7 +224,7 @@ class H323PresenceInstruct  : public H323PresencePDU<H460P_PresenceInstruct>
 	H323PresenceInstruct(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceInstruct>(m) {}
 
   protected:
-	virtual bool HandleInstruction(bool opt); 
+	virtual bool HandleInstruction(bool opt) override; 
 };	
 
 class H323PresenceAuthorize  : public H323PresencePDU<H460P_PresenceAuthorize>
@@ -233,7 +233,7 @@ class H323PresenceAuthorize  : public H323PresencePDU<H460P_PresenceAuthorize>
 	H323PresenceAuthorize(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceAuthorize>(m) {}
 
   protected:
-	virtual bool HandleSubscription(bool opt); 
+	virtual bool HandleSubscription(bool opt) override; 
 };
 		
 class H323PresenceNotify  : public H323PresencePDU<H460P_PresenceNotify>
@@ -242,7 +242,7 @@ class H323PresenceNotify  : public H323PresencePDU<H460P_PresenceNotify>
 	H323PresenceNotify(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceNotify>(m) {}
 
   protected:
-	virtual bool HandleNotification(bool opt);
+	virtual bool HandleNotification(bool opt) override;
 };
 				
 class H323PresenceRequest  : public H323PresencePDU<H460P_PresenceRequest>
@@ -251,7 +251,7 @@ class H323PresenceRequest  : public H323PresencePDU<H460P_PresenceRequest>
 	H323PresenceRequest(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceRequest>(m) {}
 
   protected:
-	virtual bool HandleSubscription(bool opt); 
+	virtual bool HandleSubscription(bool opt) override; 
 };
 
 class H323PresenceResponse  : public H323PresencePDU<H460P_PresenceResponse>
@@ -260,7 +260,7 @@ class H323PresenceResponse  : public H323PresencePDU<H460P_PresenceResponse>
 	H323PresenceResponse(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceResponse>(m) {}
 
   protected:
-	virtual bool HandleSubscription(bool opt);
+	virtual bool HandleSubscription(bool opt) override;
 
 };
 
@@ -270,7 +270,7 @@ class H323PresenceAlive  : public H323PresencePDU<H460P_PresenceAlive>
 	H323PresenceAlive(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceAlive>(m) {}
 
   protected:
-	virtual bool HandleIdentifier(bool opt); 
+	virtual bool HandleIdentifier(bool opt) override; 
 };
 
 
@@ -280,7 +280,7 @@ class H323PresenceRemove  : public H323PresencePDU<H460P_PresenceRemove>
 	H323PresenceRemove(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceRemove>(m) {}
 
   protected:
-	virtual bool HandleIdentifier(bool opt);
+	virtual bool HandleIdentifier(bool opt) override;
 };
 
 class H323PresenceAlert  : public H323PresencePDU<H460P_PresenceAlert>
@@ -289,7 +289,7 @@ class H323PresenceAlert  : public H323PresencePDU<H460P_PresenceAlert>
 	H323PresenceAlert(H323PresenceMessage *m) : H323PresencePDU<H460P_PresenceAlert>(m) {}
 
   protected:
-	virtual bool HandleNotification(bool opt);
+	virtual bool HandleNotification(bool opt) override;
 
 };
 

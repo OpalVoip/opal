@@ -70,11 +70,11 @@ class H323_T120Capability : public H323DataCapability
        This returns the e_t120 enum value from the protocol ASN
        H245_DataApplicationCapability_application class.
      */
-    virtual unsigned GetSubType() const;
+    virtual unsigned GetSubType() const override;
 
     /**Get the name of the media data format this class represents.
      */
-    virtual PString GetFormatName() const;
+    virtual PString GetFormatName() const override;
   //@}
 
   /**@name Operations */
@@ -87,7 +87,7 @@ class H323_T120Capability : public H323DataCapability
       unsigned sessionID,             ///<  Session ID for RTP channel
       const H245_H2250LogicalChannelParameters * param
                                       ///<  Parameters for channel
-    ) const;
+    ) const override;
   //@}
 
   /**@name Protocol manipulation */
@@ -102,7 +102,7 @@ class H323_T120Capability : public H323DataCapability
      */
     virtual PBoolean OnSendingPDU(
       H245_DataApplicationCapability & pdu
-    ) const;
+    ) const override;
 
     /**This function is called whenever and outgoing RequestMode
        PDU is being constructed for the control channel. It allows the
@@ -114,7 +114,7 @@ class H323_T120Capability : public H323DataCapability
      */
     virtual PBoolean OnSendingPDU(
       H245_DataMode & pdu  ///<  PDU to set information on
-    ) const;
+    ) const override;
 
     /**This function is called whenever and outgoing PDU is being constructed
        for the control channel. It allows the capability to set the PDU fields
@@ -135,7 +135,7 @@ class H323_T120Capability : public H323DataCapability
      */
     virtual PBoolean OnReceivedPDU(
       const H245_DataApplicationCapability & pdu  ///<  PDU to set information on
-    );
+    ) override;
   //@}
 
   /**@name Member access */
@@ -199,7 +199,7 @@ class H323_T120Channel : public H323DataChannel
      */
     virtual PBoolean OnSendingPDU(
       H245_OpenLogicalChannel & openPDU  ///<  Open PDU to send. 
-    ) const;
+    ) const override;
 
     /**This is called when request to create a channel is received from a
        remote machine and is about to be acknowledged.
@@ -207,7 +207,7 @@ class H323_T120Channel : public H323DataChannel
     virtual void OnSendOpenAck(
       const H245_OpenLogicalChannel & open,   ///<  Open PDU
       H245_OpenLogicalChannelAck & ack        ///<  Acknowledgement PDU
-    ) const;
+    ) const override;
 
     /**This is called after a request to create a channel occurs from the
        local machine via the H245LogicalChannelDict::Open() function, and
@@ -219,7 +219,7 @@ class H323_T120Channel : public H323DataChannel
     virtual PBoolean OnReceivedPDU(
       const H245_OpenLogicalChannel & pdu,    ///<  Open PDU
       unsigned & errorCode                    ///<  Error code on failure
-    );
+    ) override;
 
     /**This is called after a request to create a channel occurs from the
        local machine via the H245LogicalChannelDict::Open() function, and
@@ -230,7 +230,7 @@ class H323_T120Channel : public H323DataChannel
      */
     virtual PBoolean OnReceivedAckPDU(
       const H245_OpenLogicalChannelAck & pdu ///<  Acknowledgement PDU
-    );
+    ) override;
   //@}
 
     virtual void HandleChannel();

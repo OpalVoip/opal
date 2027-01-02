@@ -36,7 +36,7 @@ class MyManager;
 struct MyConfNodeInfo : public OpalConfNodeInfo
 {
   MyConfNodeInfo(const PArgList & args, const char * name = NULL);
-  virtual OpalMixerNodeInfo * Clone() const { return new MyConfNodeInfo(*this); }
+  virtual OpalMixerNodeInfo * Clone() const override { return new MyConfNodeInfo(*this); }
 };
 
 class MyConfEndPoint : public OpalConfEndPoint
@@ -64,12 +64,12 @@ class MyPCSSEndPoint : public OpalPCSSEndPoint
     {
     }
 
-    virtual PBoolean OnShowIncoming(const OpalPCSSConnection & connection)
+    virtual PBoolean OnShowIncoming(const OpalPCSSConnection & connection) override
     {
       return AcceptIncomingCall(connection.GetToken());
     }
 
-    virtual PBoolean OnShowOutgoing(const OpalPCSSConnection &)
+    virtual PBoolean OnShowOutgoing(const OpalPCSSConnection &) override
     {
       return true;
     }

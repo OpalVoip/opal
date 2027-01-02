@@ -37,10 +37,12 @@
 #include <opal/endpoint.h>
 #include <sdp/sdp.h>
 
+P_PUSH_MSVC_WARNINGS(4464) // relative include path contains '..'
 #include "./BFCP/libbfcp/BFCP_fsm.h"
 #include "./BFCP/libbfcp/BFCPconnection.h"
 #include "./BFCP/libbfcp/bfcpsrvctl/bfcpcli/bfcp_participant.h"
 #include "./BFCP/libbfcp/bfcpsrvctl/bfcpsrv/bfcp_server.h"
+P_POP_MSVC_WARNINGS()
 
 
 #define CLIENT_CONF_ID 1
@@ -350,10 +352,10 @@ public:
     * @param p_FsmEvent \ref  BFCP_fsm::st_BFCP_fsm_event formations struct of events
     * @return  true success , false failed
     */
-  virtual bool OnBfcpServerEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent);
+  virtual bool OnBfcpServerEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent) override;
 
 #if PTRACING
-  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args)
+  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args) override
   {
     if (PTrace::CanTrace(iErrorLevel))
       PTrace::Begin(iErrorLevel, pcFile, iLine, this, PTraceModule()) << pvsprintf(pcFormat, args) << PTrace::End;
@@ -524,7 +526,7 @@ public:
 
   LibParticipantWrapper(BFCPSession & session, BFCPCallback * callback);
 
-  virtual bool OnBfcpParticipantEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent);
+  virtual bool OnBfcpParticipantEvent(BFCP_fsm::e_BFCP_ACT p_evt, BFCP_fsm::st_BFCP_fsm_event* p_FsmEvent) override;
 
   bool connected();
   bool disconnected();
@@ -537,7 +539,7 @@ public:
   bool floorReleaseStatusAborted(BFCP_fsm::st_BFCP_fsm_event* p_evt);
 
 #if PTRACING
-  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args)
+  virtual void Log(const  char* pcFile, int iLine, int iErrorLevel, const  char* pcFormat, va_list args) override
   {
     if (PTrace::CanTrace(iErrorLevel))
       PTrace::Begin(iErrorLevel, pcFile, iLine, this, PTraceModule()) << pvsprintf(pcFormat, args) << PTrace::End;
@@ -782,8 +784,8 @@ const PCaselessString & BFCPSession::UDP_TLS_BFCP() { static const PConstCaseles
 
 BFCPSession::BFCPSession(const Init & init, BFCPCallback * callback)
   : OpalMediaSession(init)
-  , m_server(new LibServerWrapper(*this))
-  , m_participant(new LibParticipantWrapper(*this, callback))
+  , P_DISABLE_MSVC_WARNINGS(4355, m_server(new LibServerWrapper(*this)))
+  , P_DISABLE_MSVC_WARNINGS(4355, m_participant(new LibParticipantWrapper(*this, callback)))
   , m_localIP(PIPSocket::GetInvalidAddress())
   , m_localPort(0)
   , m_remoteIP(PIPSocket::GetInvalidAddress())
@@ -846,10 +848,10 @@ bool BFCPSession::Open(const PString & localInterface, const OpalTransportAddres
                                                           m_participant,
                                                           m_transportProto);
 
-  bool isPassive = m_remotePort == 0;
-  SetSetUpMode(isPassive ? SetUpModePassive : SetUpModeActive);
+  bool isServer = m_remotePort == 0;
+  SetSetUpMode(isServer ? SetUpModePassive : SetUpModeActive);
 
-  if (isPassive) {
+  if (isServer) {
     m_floorCtrl = FloorCtrlServerOnly;
     const PIPSocket::PortRange & portRange = m_connection.GetEndPoint().GetManager().GetTCPPortRange();
     m_localPort = portRange.GetBase();
@@ -857,7 +859,7 @@ bool BFCPSession::Open(const PString & localInterface, const OpalTransportAddres
       m_localPort = 6000;
     while (!m_server->m_BFCPServer->OpenTcpConnection(m_localIP.AsString(), m_localPort,
                                                       m_remoteIP.AsString(), m_remotePort,
-                                                      BFCPConnectionRole::PASSIVE)) {
+                                                      true)) {
       ++m_localPort;
       if (m_localPort == 0 || (portRange.GetMax() != 0 && m_localPort > portRange.GetMax())) {
         PTRACE(2, "Could not open BFCP passive listener on port range " << portRange);
@@ -870,7 +872,7 @@ bool BFCPSession::Open(const PString & localInterface, const OpalTransportAddres
 
     if (!m_server->m_BFCPServer->OpenTcpConnection(m_localIP.AsString(), m_localPort,
                                                    m_remoteIP.AsString(), m_remotePort,
-                                                   BFCPConnectionRole::ACTIVE)) {
+                                                   false)) {
       PTRACE(2, "Could not open BFCP active connection to " << remoteAddress);
       return false;
     }
@@ -887,27 +889,25 @@ bool BFCPSession::Open(const PString & localInterface, const OpalTransportAddres
       m_connectionMode = ConnectionNew;
       if (!m_participant->m_BFCPParticipant->OpenTcpConnection(m_localIP.AsString(), m_localPort,
                                                                m_remoteIP.AsString(), m_remotePort,
-                                                               isPassive ? BFCPConnectionRole::PASSIVE : BFCPConnectionRole::ACTIVE)) {
+                                                               isServer)) {
         PTRACE(2, "Participant connection failed ");
         return false;
       }
       break;
 
     case BFCP_OVER_UDP:
-      char udpInterface[100];
+      PString udpInterface;
       if (m_localIP.IsValid() && !m_localIP.IsAny())
-        strcpy(udpInterface, m_localIP.AsString());
-      else
-        udpInterface[0] = '\0';
-      m_server->m_BFCPServer->OpenUdpConnection(REMOTE_CLIENT_USER_ID, udpInterface, m_localPort);
-      m_server->m_BFCPServer->OpenUdpConnection(LOCAL_CLIENT_USER_ID, udpInterface, m_localPort + BFCP_OVER_UDP_SOCKET_OFFSET);
+        udpInterface = m_localIP.AsString();
+      m_server->m_BFCPServer->OpenUdpConnection(REMOTE_CLIENT_USER_ID, udpInterface.data(), m_localPort);
+      m_server->m_BFCPServer->OpenUdpConnection(LOCAL_CLIENT_USER_ID, udpInterface.data(), m_localPort + BFCP_OVER_UDP_SOCKET_OFFSET);
 
       m_localIP.FromString(udpInterface);
       if (m_participant->m_BFCPParticipant->OpenTcpConnection(m_localIP.AsString(),
                                                               m_localPort + 2/* Virtual Client Port which is 2 more than that of servers*/,
                                                               m_remoteIP.AsString(),
                                                               m_localPort + BFCP_OVER_UDP_SOCKET_OFFSET,/* BFCP Server port*/
-                                                              isPassive ? BFCPConnectionRole::PASSIVE : BFCPConnectionRole::ACTIVE)) {
+                                                              isServer)) {
         PTRACE(2, "Participant virtual connection failed ");
         return false;
       }

@@ -59,18 +59,14 @@ OpalPluginLIDManager::~OpalPluginLIDManager()
 
 void OpalPluginLIDManager::OnLoadPlugin(PDynaLink & dll, P_INT_PTR code)
 {
-  PluginLID_GetDefinitionsFunction getDefinitions;
-  {
-    PDynaLink::Function fn;
-    if (!dll.GetFunction(PString(signatureFunctionName), fn)) {
-      PTRACE(3, "LID Plugin\tDLL " << dll.GetName() << " is not a plugin LID");
-      return;
-    }
-    getDefinitions = (PluginLID_GetDefinitionsFunction)fn;
+  auto getDefinitions = dll.GetFunctionAs<PluginLID_GetDefinitionsFunction>(signatureFunctionName);
+  if (!getDefinitions) {
+    PTRACE(3, "LID Plugin\tDLL " << dll.GetName() << " is not a plugin LID");
+    return;
   }
 
   unsigned count;
-  PluginLID_Definition * lid = (*getDefinitions)(&count, PWLIB_PLUGIN_API_VERSION);
+  PluginLID_Definition * lid = getDefinitions(&count, PWLIB_PLUGIN_API_VERSION);
   if (lid == NULL || count == 0) {
     PTRACE(3, "LID Plugin\tDLL " << dll.GetName() << " contains no LID definitions");
     return;

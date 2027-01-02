@@ -43,27 +43,27 @@
 class H323_GSM0610Capability : public H323AudioCapability
 {
   public:
-    virtual PObject * Clone() const
+    virtual PObject * Clone() const override
     {
       return new H323_GSM0610Capability(*this);
     }
 
-    virtual unsigned GetSubType() const
+    virtual unsigned GetSubType() const override
     {
       return H245_AudioCapability::e_gsmFullRate;
     }
 
-    virtual PString GetFormatName() const
+    virtual PString GetFormatName() const override
     {
       return OpalGSM0610;
     }
 
-    virtual void SetTxFramesInPacket(unsigned frames)
+    virtual void SetTxFramesInPacket(unsigned frames) override
     {
       H323AudioCapability::SetTxFramesInPacket(frames > 7 ? 7 : frames);
     }
 
-    virtual PBoolean OnSendingPDU(H245_AudioCapability & pdu, unsigned packetSize) const
+    virtual PBoolean OnSendingPDU(H245_AudioCapability & pdu, unsigned packetSize) const override
     {
       pdu.SetTag(H245_AudioCapability::e_gsmFullRate);
 
@@ -72,7 +72,7 @@ class H323_GSM0610Capability : public H323AudioCapability
       return true;
     }
 
-    virtual PBoolean OnReceivedPDU(const H245_AudioCapability & pdu, unsigned & packetSize)
+    virtual PBoolean OnReceivedPDU(const H245_AudioCapability & pdu, unsigned & packetSize) override
     {
       if (pdu.GetTag() != H245_AudioCapability::e_gsmFullRate)
         return false;

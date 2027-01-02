@@ -180,7 +180,7 @@ class MyEncoder : public PluginCodec
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       /* Complete construction of object after it has been created. This
          allows you to fail the create operation (return false), which cannot
@@ -189,7 +189,7 @@ class MyEncoder : public PluginCodec
     }
 
 
-    virtual bool SetOption(const char * optionName, const char * optionValue)
+    virtual bool SetOption(const char * optionName, const char * optionValue) override
     {
       if (strcasecmp(optionName, PLUGINCODEC_OPTION_FRAME_WIDTH) == 0)
         return SetOptionUnsigned(m_width, optionValue, 16, MyMaxWidth);
@@ -213,7 +213,7 @@ class MyEncoder : public PluginCodec
     }
 
 
-    virtual bool OnChangedOptions()
+    virtual bool OnChangedOptions() override
     {
       /* After all the options are set via SetOptions() this is called if any
          of them changed. This would do whatever is needed to set parmaeters
@@ -226,7 +226,7 @@ class MyEncoder : public PluginCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       // At this point fromPtr and toPtr are validated as non NULL
 
@@ -273,7 +273,7 @@ class MyDecoder : public PluginCodec
     }
 
 
-    virtual bool Construct()
+    virtual bool Construct() override
     {
       /* Complete construction of object after it has been created. This
          allows you to fail the create operation (return false), which cannot
@@ -282,7 +282,7 @@ class MyDecoder : public PluginCodec
     }
 
 
-    virtual size_t GetOutputDataSize()
+    virtual size_t GetOutputDataSize() override
     {
       /* Example just uses maximums. If they are very large, e.g. 4096x4096
          then a VERY large buffer will be created by OPAL. It is more sensible
@@ -299,7 +299,7 @@ class MyDecoder : public PluginCodec
                              unsigned & fromLen,
                                  void * toPtr,
                              unsigned & toLen,
-                             unsigned & flags)
+                             unsigned & flags) override
     {
       // At this point fromPtr and toPtr are validated as non NULL
 

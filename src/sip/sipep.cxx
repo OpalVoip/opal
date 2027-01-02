@@ -49,7 +49,7 @@ class SIP_PDU_Work : public SIPWorkItem
     SIP_PDU_Work(SIPEndPoint & ep, const PString & token, SIP_PDU * pdu);
     virtual ~SIP_PDU_Work();
 
-    virtual void Work();
+    virtual void Work() override;
 
     SIP_PDU * m_pdu;
 };
@@ -320,6 +320,7 @@ OpalTransportPtr SIPEndPoint::GetTransport(const SIPTransactionOwner & transacto
         case SIPRegister::e_RFC5626:
         case SIPRegister::e_Cisco:
           keepAliveType = KeepAliveByCRLF;
+          [[fallthrough]];
         default:
           break;
       }
@@ -1415,7 +1416,7 @@ bool SIPEndPoint::OnReceivedMESSAGE(SIP_PDU & request)
           SIPResponse * response = new SIPResponse(*this, request, SIP_PDU::Successful_OK);
           response->Send();
         }
-        // Do next case
+        [[fallthrough]];
 
       case ConnectionlessMessageInfo::ResponseSent :
         return true;
@@ -1581,6 +1582,7 @@ static void OutputStatus2(ostream & strm, SIP_PDU::StatusCodes reason)
 
     case SIP_PDU::Failure_RequestTimeout :
       strm << " proxy";
+      [[fallthrough]];
     case SIP_PDU::Local_Timeout :
       strm << " time out";
       break;

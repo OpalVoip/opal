@@ -65,6 +65,7 @@ PLUGINCODEC_LICENSE(
 
 ///////////////////////////////////////////////////////////////////////////////
 
+#ifdef INCLUDE_HIGH_PROFILE
 static struct PluginCodec_Option const * const MyOptionTable_High[] = {
   &HiProfile,
   &Level,
@@ -89,6 +90,7 @@ static struct PluginCodec_Option const * const MyOptionTable_High[] = {
   &MediaPacketizationsH323_1,  // Note: must be last entry
   NULL
 };
+#endif // INCLUDE_HIGH_PROFILE
 
 static struct PluginCodec_Option const * const MyOptionTable_0[] = {
   &Profile,
@@ -156,19 +158,19 @@ public:
   }
 
 
-  virtual bool IsValidForProtocol(const char * protocol) const
+  virtual bool IsValidForProtocol(const char * protocol) const override
   {
     return strcasecmp(protocol, PLUGINCODEC_OPTION_PROTOCOL_SIP) == 0 || m_options != MyOptionTable_0;
   }
 
 
-  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToNormalised(OptionMap & original, OptionMap & changed) const override
   {
     return MyToNormalised(original, changed);
   }
 
 
-  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const
+  virtual bool ToCustomised(OptionMap & original, OptionMap & changed) const override
   {
     return MyToCustomised(original, changed);
   }
@@ -196,13 +198,13 @@ public:
   }
 
 
-  ~H264_Encoder()
+  ~H264_Encoder() override
   {
     sws_freeContext(m_scaler);
   }
 
 
-  virtual bool Construct()
+  virtual bool Construct() override
   {
     // List some hardware accelerated encoders here
     static const char * const encoders[] = { "h264_nvmpi", "h264_nvenc", "h264_qsv", "libx264" };
@@ -357,7 +359,7 @@ public:
   }
 
 
-  virtual bool OnChangedOptions()
+  virtual bool OnChangedOptions() override
   {
     if (!H264_EncoderBase::OnChangedOptions())
       return false;
@@ -368,14 +370,14 @@ public:
 
 
   /// Get options that are "active" and may be different from the last SetOptions() call.
-  virtual bool GetActiveOptions(PluginCodec_OptionMap & options)
+  virtual bool GetActiveOptions(PluginCodec_OptionMap & options) override
   {
     options.SetUnsigned(m_frameTime, PLUGINCODEC_OPTION_FRAME_TIME);
     return true;
   }
 
 
-  virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+  virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
   {
     size_t len = H264_EncoderBase::GetStatistics(bufferPtr, bufferSize);
     len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);
@@ -414,7 +416,7 @@ public:
                          unsigned & fromLen,
                          void * toPtr,
                          unsigned & toLen,
-                         unsigned & flags)
+                         unsigned & flags) override
   {
     PluginCodec_RTP inRTP(fromPtr, fromLen);
     PluginCodec_Video_FrameHeader * header = inRTP.GetVideoHeader();
@@ -482,7 +484,7 @@ public:
   }
 
 
-  virtual bool Construct()
+  virtual bool Construct() override
   {
     // List some hardware accelerated decoders here
     static const char * const decoders[] = { "h264_nvmpi", "h264_cuvid" };
@@ -498,7 +500,7 @@ public:
   }
 
 
-  virtual int GetStatistics(char * bufferPtr, unsigned bufferSize)
+  virtual int GetStatistics(char * bufferPtr, unsigned bufferSize) override
   {
     size_t len = BaseClass::GetStatistics(bufferPtr, bufferSize);
     len += snprintf(bufferPtr+len, bufferSize-len, "Width=%u\nHeight=%u\n", m_width, m_height);
@@ -510,7 +512,7 @@ public:
                          unsigned & fromLen,
                          void * toPtr,
                          unsigned & toLen,
-                         unsigned & flags)
+                         unsigned & flags) override
   {
     if (!DecodeVideoPacket(PluginCodec_RTP(fromPtr, fromLen), flags))
       return false;
@@ -528,7 +530,7 @@ public:
   }
 
 
-  bool DecodeVideoFrame(const uint8_t * frame, size_t length, unsigned & flags)
+  bool DecodeVideoFrame(const uint8_t * frame, size_t length, unsigned & flags) override
   {
     return FFMPEGCodec::DecodeVideoFrame(frame, length, flags);
   }

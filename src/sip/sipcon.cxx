@@ -1448,7 +1448,7 @@ void SIPConnection::OnTransactionFailed(SIPTransaction & transaction)
 
     case SIP_PDU::Method_REFER :
       m_referOfRemoteState = eNoRemoteRefer;
-      // Do next case
+      [[fallthrough]];
 
     default :
       return;
@@ -1731,6 +1731,7 @@ bool SIPConnection::OnReceivedResponseToINVITE(SIPTransaction & transaction, SIP
         PTRACE(3, "No PRACK on cancelled transaction");
       }
       else {
+        PTRACE(3, "Sending PRACK for " << response.GetStatusCode() << " RSeq=" << rseq);
         PSafePtr<SIPTransaction> prack = new SIPPrack(*this, *transaction.GetTransport(), rseq & transaction.GetMIME().GetCSeq());
         prack->Start();
       }
@@ -2140,9 +2141,12 @@ void SIPConnection::OnReceivedResponse(SIPTransaction & transaction, SIP_PDU & r
   }
 
   // Don't pass on retries of reliable provisional responses.
+  // RSeq is only meaningful with 100rel. A provisional response can carry
+  // RSeq before Require: 100rel; recording that value would skip the later
+  // PRACK and leave the remote retransmitting.
   {
     PString snStr = responseMIME.GetString("RSeq");
-    if (!snStr.IsEmpty()) {
+    if (!snStr.IsEmpty() && responseMIME.GetRequire().Contains(PrackFeature)) {
       unsigned sn = snStr.AsUnsigned();
       if (sn <= m_prackSequenceNumber)
         return;
@@ -3216,7 +3220,7 @@ void SIPConnection::OnReceivedOK(SIPTransaction & transaction, SIP_PDU & respons
         m_referOfRemoteState = eNoRemoteRefer;
       }
       m_referFailSafeTimer = PTimeInterval(0, m_stringOptions.GetVar(OPAL_OPT_MAX_REFER_TIME, 180));
-      // Do next case
+      [[fallthrough]];
 
     default :
       return;
@@ -3441,8 +3445,6 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
       if (m_prackSequenceNumber == 0)
         m_prackSequenceNumber = PRandom::Number(0x40000000); // as per RFC 3262
       mime.SetAt("RSeq", PString(PString::Unsigned, ++m_prackSequenceNumber));
-
-      m_responsePackets.push(response);
     }
     if (m_sessionTimerPeriod > 0) {
       mime.AddRequire(TimerFeature);
@@ -3450,6 +3452,8 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
                                                     m_sipEndpoint.GetDefaultSessionTimerPeriod()),
                              "uac");
     }
+    if (m_prackEnabled)
+      m_responsePackets.push(response);
   }
 
   switch (m_responsePackets.size()) {
@@ -3462,6 +3466,9 @@ void SIPConnection::AdjustInviteResponse(SIP_PDU & response)
       m_responseFailTimer = GetEndPoint().GetAckTimeout();
       break;
   }
+
+  if (m_prackEnabled)
+    m_responsePackets.push(response);
 }
 
 
@@ -3557,7 +3564,7 @@ void SIPConnection::OnUserInputInlineRFC2833(OpalRFC2833Info & info, OpalRFC2833
 
     case UserInputMethodUnknown :
       m_receivedUserInputMethod = ReceivedRFC2833;
-      // Do default case
+      [[fallthrough]];
 
     default:
       OpalRTPConnection::OnUserInputInlineRFC2833(info, state);
@@ -3579,7 +3586,7 @@ void SIPConnection::OnReceivedINFO(SIP_PDU & request)
 
       case UserInputMethodUnknown :
         m_receivedUserInputMethod = ReceivedINFO;
-        // Do default case
+        [[fallthrough]];
 
       default:
         PStringArray lines = request.GetEntityBody().Lines();
@@ -3619,7 +3626,7 @@ void SIPConnection::OnReceivedINFO(SIP_PDU & request)
 
       case UserInputMethodUnknown :
         m_receivedUserInputMethod = ReceivedINFO;
-        // Do default case
+        [[fallthrough]];
 
       default:
         PString tones = request.GetEntityBody().Trim();

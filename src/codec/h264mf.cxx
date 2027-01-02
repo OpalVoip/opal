@@ -166,7 +166,7 @@ bool OpalH264FormatInternal::ToCustomisedOptions()
 }
 
 #if OPAL_H323
-extern const char H264_Identifer[] = OpalPluginCodec_Identifer_H264_Generic;
+const char H264_Identifier[] = OpalPluginCodec_Identifer_H264_Generic;
 #endif
 
 
@@ -190,7 +190,7 @@ struct OpalKeyFrameDetectorH264 : OpalVideoFormat::FrameDetector
   bool m_gotSPS;
   bool m_gotPPS;
 
-  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+  virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
   {
     if (size > 2) {
       switch ((*rtp++) & 0x1f) {
@@ -219,6 +219,7 @@ struct OpalKeyFrameDetectorH264 : OpalVideoFormat::FrameDetector
           rtp += 2; // Skip the DON
           size -= 2;
           // Do STAP-A case
+          [[fallthrough]];
 
         case 24 : // STAP-A
           while (size > 2) {
@@ -252,7 +253,7 @@ PFACTORY_CREATE(OpalVideoFormat::FrameDetectFactory, OpalKeyFrameDetectorH264, H
 
 struct OpalKeyFrameDetectorFlashH264 : OpalVideoFormat::FrameDetector
 {
-    virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size)
+    virtual OpalVideoFormat::FrameType GetFrameType(const BYTE * rtp, PINDEX size) override
     {
       if (size < (PINDEX)sizeof(FlashSPS_PPS))
         return OpalVideoFormat::e_NonFrameBoundary;
