@@ -633,7 +633,7 @@ bool OpalSDPConnection::OnSendOfferSDP(SDPSessionDescription & sdpOut, bool offe
         unsigned nextSessionId = m_sessions.GetSize() + 1;
         OpalMediaSession::Init init(*this, nextSessionId, BFCPMediaDefinition::Name(), false);
         m_sessions.SetAt(nextSessionId, new BFCPSession(init, this));
-        createdSessions.insert(nextSessionId + 1);
+        createdSessions.insert(nextSessionId);
         break;
       }
     }
