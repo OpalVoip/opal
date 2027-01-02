@@ -19,7 +19,24 @@ if(OPAL_HAS_PCSS)
   opal_sample(console console/main.cxx)
 endif()
 if(OPAL_VIDEO)
-  opal_sample(codectest codectest/main.cxx)
+  opal_sample(codectest codectest/main.cxx codectest/selftest.cxx)
+  # Round-trip every codec in this build, each in its own process.
+  set(_codectest_plugins "")
+  if(OPAL_PLUGINS)
+    set(_codectest_plugins "${CMAKE_BINARY_DIR}/plugins")
+  endif()
+  set(_codectest_dlls "")
+  if(WIN32 AND BUILD_SHARED_LIBS)
+    set(_codectest_dlls "$<TARGET_FILE_DIR:opal>|$<TARGET_FILE_DIR:PTLib::ptlib>")
+  endif()
+  add_test(NAME codectest
+    COMMAND "${CMAKE_COMMAND}"
+      "-DCODECTEST=$<TARGET_FILE:codectest>"
+      "-DPLUGIN_DIR=${_codectest_plugins}"
+      "-DCONFIG=$<CONFIG>"
+      "-DDLL_DIRS=${_codectest_dlls}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/codectest/run_tests.cmake")
+  set_tests_properties(codectest PROPERTIES TIMEOUT 900)
 endif()
 if(OPAL_HAS_PCSS AND OPAL_IVR AND OPAL_HAVE_PTLIB_CLI)
   opal_sample(callgen callgen/main.cxx)

@@ -39,7 +39,18 @@ class TranscoderThread : public PThread
       , m_num(num)
       , m_timestamp(0)
       , m_markerHandling(NormalMarkers)
+      , m_forceIFrame(false)
+      , m_framesToTranscode(-1)
+      , m_frameTime(0)
+      , m_calcSNR(false)
+      , m_headerExtension(255)
       , m_dropPercent(0)
+      , m_inputFrames(0)
+      , m_outputFrames(0)
+      , m_encodedPackets(0)
+      , m_encodedBytes(0)
+      , m_encodeErrors(0)
+      , m_decodeErrors(0)
     {
     }
 
@@ -48,6 +59,9 @@ class TranscoderThread : public PThread
     }
 
     int InitialiseCodec(PArgList & args, const OpalMediaType & mediaType, OpalMediaFormat & mediaFormat, OpalMediaFormat & rawFormat);
+
+    /// Choose the raw format used to drive and check the codec for \a mediaFormat.
+    virtual OpalMediaFormat SelectRawFormat(const OpalMediaFormat & mediaFormat);
 
     virtual void Main() override;
 
@@ -92,7 +106,20 @@ class TranscoderThread : public PThread
     uint32_t m_dropPercent;
 
     OpalPCAPFile m_pcapFile;
+
+    PString m_formatName;   ///< Format to test, instead of those on the command line
+
+    // Results of the run, valid once Main() has returned
+    PUInt64 m_inputFrames;
+    PUInt64 m_outputFrames;
+    PUInt64 m_encodedPackets;
+    PUInt64 m_encodedBytes;
+    PUInt64 m_encodeErrors;
+    PUInt64 m_decodeErrors;
 };
+
+/// Run the automated codec self test (selftest.cxx). Returns a process exit code.
+int RunCodecSelfTest(PArgList & args);
 
 
 class AudioThread : public TranscoderThread

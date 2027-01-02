@@ -12,8 +12,10 @@ Load tester.
 
 codectest
 Codec (plug in) testing code. 
-note: ./codectest --list will not work, but ./codectest --list test will list
-plugins. also see: opalcodecinfo
+./codectest --list lists plugins and media formats.
+./codectest --selftest [format ...] runs an automated pass/fail test of the
+named codecs, or of every available codec. run_tests.cmake runs the same
+test with each codec in its own process and is registered with ctest.
 
 
 externrtp
