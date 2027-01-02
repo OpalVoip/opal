@@ -584,7 +584,7 @@ class VideoSelfTest : public SelfTest
 {
   public:
     VideoSelfTest(const OpalMediaFormat & format)
-      : SelfTest(format), m_width(0), m_height(0), m_rgb(false), m_next(0), m_badSize(0), m_compared(0), m_sumPSNR(0) { }
+      : SelfTest(format), m_width(0), m_height(0), m_rgb(false), m_next(0), m_badSize(0), m_compared(0), m_sumPSNR(0), m_sawIntra(false) { }
 
   protected:
     bool Setup(PArgList & args) override
@@ -669,8 +669,16 @@ class VideoSelfTest : public SelfTest
       return pic;
     }
 
+    void CheckIntra()
+    {
+      OpalVideoTranscoder * encoder = dynamic_cast<OpalVideoTranscoder *>(m_encoder.get());
+      if (encoder != NULL && encoder->WasLastFrameIFrame())
+        m_sawIntra = true;
+    }
+
     bool Read(RTP_DataFrame & frame) override
     {
+      CheckIntra();
       m_timestamp += m_frameTime;
       frame.SetPayloadSize(sizeof(PluginCodec_Video_FrameHeader) + PictureSize());
       frame.SetMarker(true);
@@ -739,6 +747,7 @@ class VideoSelfTest : public SelfTest
 
     void Evaluate() override
     {
+      CheckIntra();
       double seconds = (double)m_inputFrames*m_frameTime/m_mediaFormat.GetClockRate();
       double psnr = m_compared > 0 ? m_sumPSNR/m_compared : 0;
       std::string size = Fmt("%.0fx%.0f", m_width, m_height);
@@ -746,6 +755,12 @@ class VideoSelfTest : public SelfTest
       m_summary = size + Fmt(" %8.1f kb/s", BitRate(seconds)) +
                   Fmt("  frames %.0f/%.0f  PSNR %5.1f dB", (double)m_compared, (double)m_inputFrames, psnr);
 
+      // Without this OPAL keeps requesting I-frames for the whole call
+      std::string name = m_format.GetName().c_str();
+      if (HasPrefix(name, "ff"))
+        name.erase(0, 2);
+      if (!m_sawIntra && (HasPrefix(name, "H.26") || HasPrefix(name, "VP") || HasPrefix(name, "MPEG4")))
+        Fail("encoder never reported an I-frame");
       if (m_badSize > 0)
         Fail(Fmt("%.0f decoded frames had the wrong size", (double)m_badSize));
       if (m_compared < MinVideoFrames*m_inputFrames)
@@ -763,6 +778,7 @@ class VideoSelfTest : public SelfTest
     unsigned m_badSize;
     unsigned m_compared;
     double m_sumPSNR;
+    bool m_sawIntra;
 };
 
 #endif // OPAL_VIDEO

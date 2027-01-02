@@ -228,7 +228,7 @@ public:
 
   virtual bool GetPacket(PluginCodec_RTP & rtp, unsigned & flags) override
   {
-    flags = 0;
+    flags &= PluginCodec_ReturnCoderIFrame;
 
     if (m_naluStart >= m_length)
       return false;
@@ -244,12 +244,15 @@ public:
     switch (m_buffer[m_naluStart] >> 1) {
       case 19: // IDR
       case 20:
+      case 21: // CRA, used by libx265 for key frames after the first
       case 0x20: // VPS
       case 0x21: // SPS
       case 0x22: // PPS
         m_intra = true;
         break;
     }
+    if (m_intra)
+      flags |= PluginCodec_ReturnCoderIFrame;
 
     size_t naluSize = GetNaluSize(m_naluStart);
     size_t maxFragmentSize = m_maxPayloadSize - 3;
@@ -299,6 +302,7 @@ public:
     switch (nalu[0] >> 1) {
       case 19: // IDR
       case 20:
+      case 21: // CRA, used by libx265 for key frames after the first
       case 0x20: // VPS
       case 0x21: // SPS
       case 0x22: // PPS

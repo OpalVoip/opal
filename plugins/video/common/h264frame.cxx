@@ -103,7 +103,7 @@ static bool SkipStartCode(const uint8_t * & payload, size_t & length)
 bool H264Frame::Append(const uint8_t * data, size_t len)
 {
   if (!SkipStartCode(data, len))
-    return AddNALU(*data, len, data);
+    return AddNALU(*data & 0x1f, len, data);
 
   const uint8_t * nalu = data;
   while (len > 0) {
@@ -111,7 +111,7 @@ bool H264Frame::Append(const uint8_t * data, size_t len)
       ++data;
       --len;
     }
-    if (!AddNALU(*nalu, data - nalu, nalu))
+    if (!AddNALU(*nalu & 0x1f, data - nalu, nalu))
       return false;
     SkipStartCode(data, len);
     nalu = data;
