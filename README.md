@@ -348,6 +348,36 @@ SBC is built only when `plugins/audio/SBC` contains the BlueZ SBC sources.
 The copies in the repository are placeholders, so configure skips it
 until those sources are present.
 
+### Testing codecs
+
+With `-DOPAL_BUILD_SAMPLES=ON`, the `codectest` CTest entry checks every
+audio and video codec in the build, including the plugins in
+`build/plugins`. Each codec runs in its own process, so a crash or hang is
+reported as a failure and the remaining codecs still run.
+
+```sh
+ctest --test-dir build -R codectest -V
+```
+
+On Visual Studio add `-C Release`.
+
+The same test runs directly, in one process, for all codecs or for those
+named on the command line. It exits with a non-zero status on any failure.
+
+```sh
+PTLIBPLUGINDIR="$PWD/build/plugins" build/samples/codectest --selftest
+PTLIBPLUGINDIR="$PWD/build/plugins" build/samples/codectest --selftest -i Opus-16 VP8-WebM
+```
+
+Each codec encodes and decodes a generated signal held in memory, so no
+sound card, camera or display is needed. Audio codecs get three seconds of
+a speech-like signal. The test checks the decoded duration, level, loudness
+envelope and spectrum, and also the signal-to-noise ratio for G.711. Video
+codecs get 30 CIF frames of a moving pattern, and the test checks the
+number of decoded frames and their PSNR. `-i` shows the full log for
+passing codecs too. The limits are at the top of
+`samples/codectest/selftest.cxx`.
+
 ### vcpkg
 
 `vcpkg.json` lists the optional libraries. PTLib has its own manifest in

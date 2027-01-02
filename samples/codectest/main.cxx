@@ -94,11 +94,12 @@ void CodecTest::Main()
              "i-info. display per-frame info (use multiple times for more info)\n"
              "-pcap: save encoded packets in a PCAP file\n"
              "-list. list all available plugin codecs\n"
+             "-selftest. run an automated pass/fail test of the named codecs, or of all codecs if none are named\n"
              PTRACE_ARGLIST
              "h-help. print this help message.\n"
              , false);
   if (!args.IsParsed() || args.HasOption('h') ||
-              (args.GetCount() == 0 && !args.HasOption("list"))) {
+              (args.GetCount() == 0 && !args.HasOption("list") && !args.HasOption("selftest"))) {
     cerr << "usage: " << GetFile().GetTitle() << " [ options ] fmtname [ fmtname ]\n"
               "  where fmtname is the Media Format Name for the codec(s) to test, up to two\n"
               "  formats (one audio and one video) may be specified.\n";
@@ -112,6 +113,11 @@ void CodecTest::Main()
 #ifdef OPAL_REGISTER_RAW_VIDEO
   OPAL_REGISTER_RAW_VIDEO();
 #endif
+
+  if (args.HasOption("selftest")) {
+    SetTerminationValue(RunCodecSelfTest(args));
+    return;
+  }
 
   if (args.HasOption("list")) {
     OpalPluginCodecManager & codecMgr = OpalPluginCodecManager::GetInstance();
@@ -298,6 +304,13 @@ void CodecTest::Main()
 }
 
 
+OpalMediaFormat TranscoderThread::SelectRawFormat(const OpalMediaFormat & mediaFormat)
+{
+  OpalMediaFormatList rawFormats = OpalTranscoder::GetDestinationFormats(mediaFormat);
+  return rawFormats.IsEmpty() ? OpalMediaFormat() : rawFormats[0];
+}
+
+
 int TranscoderThread::InitialiseCodec(PArgList & args,
                                       const OpalMediaType & mediaType,
                                       OpalMediaFormat & mediaFormat,
@@ -326,10 +339,18 @@ int TranscoderThread::InitialiseCodec(PArgList & args,
   m_calcSNR = args.HasOption("snr");
   m_headerExtension = (BYTE)args.GetOptionString("ext-hdr", "255").AsUnsigned();
 
-  for (PINDEX i = 0; i < args.GetCount(); i++) {
-    mediaFormat = args[i];
+  PStringArray formatNames;
+  if (!m_formatName.IsEmpty())
+    formatNames.AppendString(m_formatName);
+  else {
+    for (PINDEX i = 0; i < args.GetCount(); i++)
+      formatNames.AppendString(args[i]);
+  }
+
+  for (PINDEX i = 0; i < formatNames.GetSize(); i++) {
+    mediaFormat = formatNames[i];
     if (mediaFormat.IsEmpty()) {
-      cout << "Unknown media format name \"" << args[i] << "\", use one of:";
+      cout << "Unknown media format name \"" << formatNames[i] << "\", use one of:";
       OpalMediaFormatList all = OpalMediaFormat::GetAllRegisteredMediaFormats();
       for (OpalMediaFormatList::iterator it = all.begin(); it != all.end(); ++it) {
         if (it->IsTransportable())
@@ -351,12 +372,11 @@ int TranscoderThread::InitialiseCodec(PArgList & args,
       rawFormat = GetOpalPCM16(args.GetOptionAs<unsigned>("sample-rate"));
     }
     else {
-      OpalMediaFormatList rawFormats = OpalTranscoder::GetDestinationFormats(mediaFormat);
-      if (rawFormats.IsEmpty()) {
+      rawFormat = SelectRawFormat(mediaFormat);
+      if (rawFormat.IsEmpty()) {
         cout << "No transcoders for format name \"" << mediaFormat << '"' << endl;
         return 0;
       }
-      rawFormat = rawFormats[0];
     }
 
     if (args.HasOption('F') && mediaType == OpalMediaType::Audio()) {
@@ -1091,6 +1111,8 @@ void TranscoderThread::Main()
           }
         }
       }
+      if (!newInState)
+        ++m_encodeErrors;
       if (oldEncState != newInState) {
         oldEncState = newInState;
         cerr << "Encoder " << (newInState ? "restor" : "fail") << "ed at input frame " << totalInputFrameCount-1 << endl;
@@ -1216,6 +1238,8 @@ void TranscoderThread::Main()
             }
           }
         }
+        if (!newInState)
+          ++m_decodeErrors;
         if (oldDecState != newInState) {
           oldDecState = newInState;
           cerr << "Decoder " << (newInState ? "restor" : "fail") << "ed at input frame " << totalInputFrameCount-1 << endl;
@@ -1307,6 +1331,8 @@ void TranscoderThread::Main()
       PInt64 msecs = duration.GetMilliSeconds();
       if (msecs < m_frameTime / 90)
         msecs = m_frameTime / 90;
+      if (msecs <= 0)
+        msecs = 1;
       PUInt64 bitRate = totalEncodedByteCount*8*1000/msecs;
       if (bitRate > maximumBitRate)
         maximumBitRate = bitRate;
@@ -1322,6 +1348,11 @@ void TranscoderThread::Main()
   //  end of main loop
   //
   ///////////////////////////////////////////////////////
+
+  m_inputFrames = totalInputFrameCount;
+  m_outputFrames = totalOutputFrameCount;
+  m_encodedPackets = totalEncodedPacketCount;
+  m_encodedBytes = totalEncodedByteCount;
 
   PTimeInterval duration = PTimer::Tick() - startTick;
 
